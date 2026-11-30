@@ -898,31 +898,37 @@ public static class TrackerChecker
     {
         LogSocks($"连接 {proxy.Host}:{proxy.Port} → {destHost}:{destPort}");
 
-        // 修复：避免 DnsEndPoint 在 Socket.ConnectAsync 内部触发系统 DNS
-        IPAddress proxyIp;
-        if (IPAddress.TryParse(proxy.Host.Trim('[', ']'), out var parsed))
-        {
-            proxyIp = parsed;
-        }
+        IPAddress[] proxyAddresses;
+        if (IPAddress.TryParse(proxy.Host.Trim('[', ']'), out var literal))
+            proxyAddresses = new[] { literal };
         else
         {
-            try
-            {
-                var addrs = await CachedLookupAsync(proxy.Host, ct);
-                proxyIp = addrs.FirstOrDefault(a => a.AddressFamily == AddressFamily.InterNetwork)
-                          ?? addrs.FirstOrDefault()
-                          ?? throw new IOException($"cannot resolve SOCKS5 proxy {proxy.Host}");
-            }
-            catch (OperationCanceledException) when (ct.IsCancellationRequested)
-            {
-                throw;
-            }
+            try { proxyAddresses = await CachedLookupAsync(proxy.Host, ct); }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
             catch (Exception ex)
             {
                 throw new IOException($"cannot resolve SOCKS5 proxy {proxy.Host}: {ex.Message}", ex);
             }
         }
 
+        Exception? lastError = null;
+        foreach (var proxyIp in proxyAddresses)
+        {
+            ct.ThrowIfCancellationRequested();
+            try
+            {
+                return await Socks5ConnectAddressAsync(proxy, destHost, destPort, proxyIp, ct);
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+            catch (Exception ex) { lastError = ex; }
+        }
+
+        throw new IOException($"Unable to connect through SOCKS5 proxy {proxy.Host}:{proxy.Port}.", lastError);
+    }
+
+    private static async Task<Stream> Socks5ConnectAddressAsync(
+        Socks5Options proxy, string destHost, int destPort, IPAddress proxyIp, CancellationToken ct)
+    {
         var socket = new Socket(proxyIp.AddressFamily, SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };
         try
         {
@@ -961,14 +967,14 @@ public static class TrackerChecker
 
             byte[] addressBytes;
             byte addressType;
-            if (IPAddress.TryParse(destHost, out var destinationIp))
+            if (IPAddress.TryParse(destHost.Trim('[', ']'), out var destinationIp))
             {
                 addressBytes = destinationIp.GetAddressBytes();
                 addressType = destinationIp.AddressFamily == AddressFamily.InterNetwork ? (byte)0x01 : (byte)0x04;
             }
             else
             {
-                    var asciiHost = new IdnMapping().GetAscii(destHost.Trim('[', ']').TrimEnd('.'));
+                var asciiHost = new IdnMapping().GetAscii(destHost.Trim('[', ']').TrimEnd('.'));
                 addressBytes = Encoding.ASCII.GetBytes(asciiHost);
                 if (addressBytes.Length is 0 or > 255)
                     throw new IOException("SOCKS destination hostname must contain 1..255 ASCII bytes.");
