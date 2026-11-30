@@ -29,7 +29,7 @@ public static class Program
 
         Console.WriteLine($"{Magenta}=== TrackerChecker (.NET 10) ==={Reset}");
         Console.WriteLine($"{Cyan}[BOOT]{Reset} input={opt.Input} workers={opt.Workers} retries={opt.Retries} output={opt.Output}");
-        Console.WriteLine($"{Cyan}[BOOT]{Reset} dns={(opt.UseDoH ? "DoH" : "CustomDns")} proxy={(opt.Proxy ?? "-")} sam={opt.Sam} dns-timeout={opt.DnsTimeout}");
+        Console.WriteLine($"{Cyan}[BOOT]{Reset} dns=DoH proxy={(opt.Proxy ?? "-")} sam={opt.Sam} dns-timeout={opt.DnsTimeout}");
 
         TrackerChecker.Compact0Fallback = opt.Compact0Fallback;
         TrackerChecker.InsecureSkip = opt.Insecure;
@@ -38,9 +38,8 @@ public static class Program
         TrackerChecker.UseSam = opt.Sam;
         TrackerChecker.SamHost = opt.SamHost;
 
-        TrackerChecker.CustomDns = opt.CustomDns;
-        TrackerChecker.UseDoH = opt.UseDoH;
         TrackerChecker.DoHServers = opt.DoHServers;
+        Console.WriteLine($"{Cyan}[BOOT]{Reset} DoH servers={string.Join(", ", opt.DoHServers)}");
 
         TrackerChecker.RateLimiter = new TokenBucketRateLimiter(new TokenBucketRateLimiterOptions
         {
@@ -229,9 +228,12 @@ public sealed class CliOptions
     public string Output = "public";
     public TimeSpan DnsTimeout = TimeSpan.FromSeconds(5);
 
-    public string CustomDns = "1.1.1.1,8.8.8.8,9.9.9.9";
-    public bool UseDoH;
-    public List<string> DoHServers = new() { "https://1.1.1.1/dns-query", "https://8.8.8.8/dns-query" };
+    public List<string> DoHServers = new()
+    {
+        "https://cloudflare-dns.com/dns-query",
+        "https://dns.google/dns-query",
+        "https://doh.dns.sb/dns-query",
+    };
 
     public static CliOptions Parse(string[] args)
     {
@@ -257,12 +259,14 @@ public sealed class CliOptions
                     o.DnsTimeout = ParseDuration(args[++i], "-dns-timeout");
                     break;
 
-                case "-dns" when i + 1 < args.Length: o.CustomDns = args[++i]; break;
-                case "-doh": o.UseDoH = true; break;
                 case "-doh-servers" when i + 1 < args.Length:
                     o.DoHServers = args[++i]
                         .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
                         .ToList();
+                    if (o.DoHServers.Count == 0 || o.DoHServers.Any(server =>
+                        !Uri.TryCreate(server, UriKind.Absolute, out var uri) ||
+                        uri.Scheme != Uri.UriSchemeHttps))
+                        throw new ArgumentException("-doh-servers 仅接受逗号分隔的 HTTPS DoH URL");
                     break;
                 default:
                     // 未知参数：给出警告但不中断，方便后续扩展
