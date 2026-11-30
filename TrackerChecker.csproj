@@ -11,4 +11,8 @@
   <ItemGroup>
     <PackageReference Include="System.Threading.RateLimiting" Version="10.0.0" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- Test sources belong to the separate test project, not the executable. -->
+    <Compile Remove="tests/**/*.cs" />
+  </ItemGroup>
 </Project>
