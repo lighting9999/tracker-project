@@ -205,6 +205,14 @@ public sealed class ProtocolRegressionTests
     }
 
     [Fact]
+    public async Task ValidateTracker_RejectsInvalidAttemptCount()
+    {
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() =>
+            global::TrackerChecker.TrackerChecker.ValidateTrackerAsync(
+                "http://tracker.example/announce", 0, CancellationToken.None));
+    }
+
+    [Fact]
     public void Cli_RejectsZeroWorkers()
     {
         Assert.Throws<ArgumentOutOfRangeException>(() => CliOptions.Parse(
