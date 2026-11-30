@@ -1180,7 +1180,6 @@ udp://free.open.tracker.0.starka.st:15480/announce
 udp://free.publictracker.xyz:6969/announce
 udp://freedom.1776.ga:6969/announce
 udp://freedomalternative.com:6969/announce
-udp://freetracker.i2p:1337/announce
 udp://ftp.pet:2710/announce
 udp://git.vulnix.sh:6969/announce
 udp://globalwave.no-ip.org:6969/announce
