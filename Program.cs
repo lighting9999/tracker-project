@@ -157,7 +157,13 @@ public static class Program
         // 去掉 socks5:// / socks5h:// / socks4:// / socks4a:// / http:// 等前缀
         var schemeEnd = raw.IndexOf("://", StringComparison.Ordinal);
         if (schemeEnd > 0)
+        {
+            var scheme = raw[..schemeEnd];
+            if (!scheme.Equals("socks5", StringComparison.OrdinalIgnoreCase) &&
+                !scheme.Equals("socks5h", StringComparison.OrdinalIgnoreCase))
+                throw new ArgumentException($"仅支持 SOCKS5/SOCKS5H 代理协议，收到: {scheme}");
             raw = raw[(schemeEnd + 3)..];
+        }
 
         // 剥离 user:pass@ 前缀
         string? username = null, password = null;
@@ -272,10 +278,9 @@ public sealed class CliOptions
                         throw new ArgumentException("-doh-servers 仅接受逗号分隔的 HTTPS DoH URL");
                     break;
                 default:
-                    // 未知参数：给出警告但不中断，方便后续扩展
                     if (args[i].StartsWith('-'))
-                        Console.Error.WriteLine($"警告: 未知参数 {args[i]}");
-                    break;
+                        throw new ArgumentException($"未知参数或缺少参数值: {args[i]}");
+                    throw new ArgumentException($"意外的位置参数: {args[i]}");
             }
         }
 
@@ -291,10 +296,20 @@ public sealed class CliOptions
             throw new ArgumentOutOfRangeException("-dns-timeout", "范围必须大于 0 且不超过 2 分钟");
         if (string.IsNullOrWhiteSpace(o.Output))
             throw new ArgumentException("-output 不能为空");
+        var allowedDohHosts = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "cloudflare-dns.com", "dns.google", "doh.dns.sb"
+        };
         if (o.DoHServers.Count == 0 || o.DoHServers.Any(server =>
             !Uri.TryCreate(server, UriKind.Absolute, out var uri) ||
-            uri.Scheme != Uri.UriSchemeHttps || string.IsNullOrWhiteSpace(uri.Host)))
-            throw new ArgumentException("-doh-servers 仅接受有效的 HTTPS DoH URL");
+            uri.Scheme != Uri.UriSchemeHttps ||
+            string.IsNullOrWhiteSpace(uri.Host) ||
+            !allowedDohHosts.Contains(uri.Host) ||
+            (!uri.IsDefaultPort && uri.Port != 443) ||
+            !string.IsNullOrEmpty(uri.UserInfo) ||
+            !string.IsNullOrEmpty(uri.Query) ||
+            !string.IsNullOrEmpty(uri.Fragment)))
+            throw new ArgumentException("-doh-servers 仅接受已配置 bootstrap IP 的 HTTPS DoH 地址（Cloudflare/Google/DNS.SB，443 端口）");
 
         return o;
     }
