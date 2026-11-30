@@ -2198,7 +2198,7 @@ public static class TrackerChecker
 
         foreach (var (name, lines) in txtFiles)
         {
-            await File.WriteAllLinesAsync(Path.Combine(outputDir, name), lines);
+            await WriteAllLinesAtomicAsync(Path.Combine(outputDir, name), lines);
             LogMerge($"写入 {name} ({lines.Count} 条)");
         }
 
@@ -2249,7 +2249,7 @@ public static class TrackerChecker
         };
 
         var jsonBytes = JsonSerializer.SerializeToUtf8Bytes(data, JsonOpts);
-        await File.WriteAllBytesAsync(Path.Combine(outputDir, "trackers.json"), jsonBytes);
+        await WriteAllBytesAtomicAsync(Path.Combine(outputDir, "trackers.json"), jsonBytes);
         LogMerge($"写入 trackers.json ({jsonBytes.Length} 字节)");
 
         LogMerge($"{Green}ALIVE {totalAlive}{Reset} / {Red}DEAD {totalDead}{Reset} / {Yellow}INVALID {totalInvalid}{Reset} (total {total})");
@@ -2257,6 +2257,34 @@ public static class TrackerChecker
         if (countPing > 0)
             LogMerge($"延迟: avg={avgPing:F1}ms min={minPing}ms max={maxPing}ms ({countPing} 个样本)");
         LogMerge($"✅ 合并完成，数据已写入 {outputDir}");
+    }
+
+    private static async Task WriteAllLinesAtomicAsync(string path, IEnumerable<string> lines)
+    {
+        var tempPath = path + ".tmp";
+        try
+        {
+            await File.WriteAllLinesAsync(tempPath, lines, new UTF8Encoding(false));
+            File.Move(tempPath, path, true);
+        }
+        finally
+        {
+            if (File.Exists(tempPath)) File.Delete(tempPath);
+        }
+    }
+
+    private static async Task WriteAllBytesAtomicAsync(string path, byte[] bytes)
+    {
+        var tempPath = path + ".tmp";
+        try
+        {
+            await File.WriteAllBytesAsync(tempPath, bytes);
+            File.Move(tempPath, path, true);
+        }
+        finally
+        {
+            if (File.Exists(tempPath)) File.Delete(tempPath);
+        }
     }
 
     private static List<string> SortUnique(List<string> items)
