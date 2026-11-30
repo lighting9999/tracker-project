@@ -73,12 +73,14 @@ public sealed class ProtocolRegressionTests
         var valid = new byte[20];
         BinaryPrimitives.WriteUInt32BigEndian(valid, 1);
         BinaryPrimitives.WriteUInt32BigEndian(valid.AsSpan(4), 10);
+        BinaryPrimitives.WriteUInt32BigEndian(valid.AsSpan(8), 180);
         Assert.True(global::TrackerChecker.TrackerChecker.TryValidateUdpAnnounceResponse(
             valid, 10, out _));
 
         var invalid = new byte[21];
         BinaryPrimitives.WriteUInt32BigEndian(invalid, 1);
         BinaryPrimitives.WriteUInt32BigEndian(invalid.AsSpan(4), 10);
+        BinaryPrimitives.WriteUInt32BigEndian(invalid.AsSpan(8), 180);
         Assert.False(global::TrackerChecker.TrackerChecker.TryValidateUdpAnnounceResponse(
             invalid, 10, out var error));
         Assert.Contains("payload", error ?? string.Empty);
