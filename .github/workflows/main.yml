@@ -15,21 +15,26 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  frontend-build:
-    name: React + TypeScript build
+  build-and-check:
+    name: Build frontend, compile checker, and update tracker data
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '22'
           cache: npm
           cache-dependency-path: frontend/package-lock.json
-      - name: Install dependencies
+
+      - name: Install frontend dependencies
         working-directory: frontend
         run: npm install --no-audit --no-fund
+
       - name: Commit refreshed dependency lockfile
         if: github.event_name == 'push'
         run: |
@@ -42,49 +47,44 @@ jobs:
           fi
           git commit -m "Refresh React dependency lockfile [skip ci]"
           git push origin HEAD:${{ github.ref_name }}
-      - name: Type-check and build
+
+      - name: Type-check and build frontend
         working-directory: frontend
         run: npm run build
-      - name: Verify static output
+
+      - name: Verify static frontend output
         run: test -s frontend/dist/index.html
 
-  checker-build:
-    name: Compile TrackerChecker
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
       - name: Setup .NET 10
+        if: github.event_name == 'pull_request' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/master')
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
-      - name: Build checker
+          dotnet-quality: ga
+          cache: true
+          cache-dependency-path: '**/*.csproj'
+
+      - name: Build TrackerChecker
+        if: github.event_name == 'pull_request'
         run: dotnet build TrackerChecker.csproj -c Release
 
-  tracker-check:
-    name: Check trackers and publish static data
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/master')
-    runs-on: ubuntu-latest
-    services:
-      i2pd:
-        image: purplei2p/i2pd:latest
-        ports:
-          - 4444:4444
-          - 7656:7656
-        command: >-
-          --sam.enabled=true
-          --sam.address=0.0.0.0
-          --sam.port=7656
-          --socksproxy.enabled=true
-          --socksproxy.address=0.0.0.0
-          --socksproxy.port=4444
-          --loglevel=info
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
+      - name: Start i2pd
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/master')
+        run: |
+          docker run -d --name i2pd \
+            -p 4444:4444 \
+            -p 7656:7656 \
+            purplei2p/i2pd:latest \
+            --sam.enabled=true \
+            --sam.address=0.0.0.0 \
+            --sam.port=7656 \
+            --socksproxy.enabled=true \
+            --socksproxy.address=0.0.0.0 \
+            --socksproxy.port=4444 \
+            --loglevel=info
+
       - name: Wait for i2pd
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/master')
         run: |
           ready=0
           for i in $(seq 1 36); do
@@ -98,17 +98,12 @@ jobs:
           done
           if [ "${ready}" != 1 ]; then
             docker ps -a
-            docker ps -q --filter ancestor=purplei2p/i2pd:latest | head -n1 | xargs -r docker logs
+            docker logs i2pd || true
             exit 1
           fi
-      - name: Setup .NET 10
-        uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: '10.0.x'
-          dotnet-quality: ga
-          cache: true
-          cache-dependency-path: '**/*.csproj'
+
       - name: Download and merge tracker sources
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/master')
         run: |
           mkdir -p webtracker/sources public
           if [ -f download_sources.txt ]; then
@@ -136,14 +131,18 @@ jobs:
             | sort -u > webtracker/input_merged.txt
           rm -f webtracker/input_merged_raw.txt
           echo "Prepared $(wc -l < webtracker/input_merged.txt) unique tracker URLs."
+
       - name: Publish TrackerChecker
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/master')
         run: |
           dotnet restore TrackerChecker.csproj
           dotnet publish TrackerChecker.csproj -c Release -r linux-x64 --self-contained true \
             -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true \
             -p:PublishReadyToRun=true -o ./publish
           install -m 755 ./publish/TrackerChecker ./tracker-checker
+
       - name: Run tracker validation
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/master')
         run: |
           ./tracker-checker \
             -input webtracker/input_merged.txt \
@@ -162,7 +161,9 @@ jobs:
           test -s public/trackers.json
           test -s public/tracker_all.txt
           echo "Static JSON and text API files generated."
+
       - name: Commit generated static API data
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/master')
         run: |
           git config user.email "actions@github.com"
           git config user.name "GitHub Actions"
