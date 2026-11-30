@@ -140,7 +140,7 @@ The website is a React + TypeScript 7 + Vite static single-page application.
 - Build output: `frontend/dist/`
 - Hosting: Cloudflare Pages via GitHub Actions
 
-The dashboard reads the generated JSON directly, normalizes the PascalCase fields emitted by TrackerChecker, and provides filtering, sorting, pagination, protocol statistics, bilingual UI, theme switching, copy actions, and static downloads. No Workers, D1, R2, SSR, or server API are used.
+The dashboard reads the versioned static JSON API, normalizes the PascalCase fields emitted by TrackerChecker, and provides filtering, sorting, pagination, protocol statistics, bilingual UI, theme switching, copy actions, and static downloads. No Workers, D1, R2, SSR, or server API are used.
 
 ---
 
