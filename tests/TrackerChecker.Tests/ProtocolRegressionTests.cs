@@ -130,6 +130,37 @@ public sealed class ProtocolRegressionTests
     }
 
     [Fact]
+    public void WebSocketAnnounce_ValidTrackerResponse_IsAccepted()
+    {
+        var response = Encoding.UTF8.GetBytes(
+            """{"action":"announce","interval":120,"peers":[]}""");
+
+        Assert.True(global::TrackerChecker.TrackerChecker.TryValidateWebSocketAnnounceResponse(
+            response, out _));
+    }
+
+    [Fact]
+    public void WebSocketAnnounce_FailureReason_IsRejected()
+    {
+        var response = Encoding.UTF8.GetBytes(
+            """{"action":"announce","failure reason":"unregistered torrent"}""");
+
+        Assert.False(global::TrackerChecker.TrackerChecker.TryValidateWebSocketAnnounceResponse(
+            response, out var error));
+        Assert.Contains("tracker error", error);
+    }
+
+    [Fact]
+    public void WebSocketAnnounce_InvalidJson_IsRejected()
+    {
+        var response = Encoding.UTF8.GetBytes("{not-json");
+
+        Assert.False(global::TrackerChecker.TrackerChecker.TryValidateWebSocketAnnounceResponse(
+            response, out var error));
+        Assert.Contains("invalid", error);
+    }
+
+    [Fact]
     public void ProtocolClassification_RecognizesI2pHostnameWithAnnouncePath()
     {
         Assert.Equal("i2p", global::TrackerChecker.TrackerChecker.GetProtocolFromUrl(
