@@ -968,7 +968,7 @@ public static class TrackerChecker
             }
             else
             {
-                var asciiHost = new IdnMapping().GetAscii(destHost.TrimEnd('.'));
+                    var asciiHost = new IdnMapping().GetAscii(destHost.Trim('[', ']').TrimEnd('.'));
                 addressBytes = Encoding.ASCII.GetBytes(asciiHost);
                 if (addressBytes.Length is 0 or > 255)
                     throw new IOException("SOCKS destination hostname must contain 1..255 ASCII bytes.");
@@ -1081,7 +1081,12 @@ public static class TrackerChecker
         {
             await reader.ReadExactlyAsync(buf, ct);
             if (buf[0] == (byte)'\n') break;
-            if (buf[0] != (byte)'\r') sb.Append((char)buf[0]);
+            if (buf[0] != (byte)'\r')
+            {
+                if (sb.Length >= 8192)
+                    throw new IOException("SAM response line exceeded 8192 bytes.");
+                sb.Append((char)buf[0]);
+            }
         }
         return sb.ToString();
     }
@@ -1091,7 +1096,8 @@ public static class TrackerChecker
         await raw.WriteAsync(Encoding.ASCII.GetBytes("HELLO VERSION MIN=3.0 MAX=3.0\n"), ct);
         await raw.FlushAsync(ct);
         var line = await ReadSamLineAsync(reader, ct);
-        if (!line.StartsWith("HELLO REPLY", StringComparison.Ordinal))
+        if (!line.StartsWith("HELLO REPLY", StringComparison.Ordinal) ||
+            !line.Contains("RESULT=OK", StringComparison.Ordinal))
             throw new IOException($"bad SAM hello reply: {line}");
     }
 
@@ -1142,7 +1148,9 @@ public static class TrackerChecker
 
         // info_hash is an arbitrary 20-byte value, not UTF-8 text. Percent-encode
         // each raw byte directly so high-bit bytes are not expanded or corrupted.
-        var rawInfoHash = InfoHashBytes(infoHash) ?? new byte[20];
+        var rawInfoHash = InfoHashBytes(infoHash);
+        if (rawInfoHash is null)
+            return (false, null, false, "invalid 20-byte info hash");
         var encodedInfoHash = string.Concat(rawInfoHash.Select(value =>
             "%" + value.ToString("X2", CultureInfo.InvariantCulture)));
         var existingQuery = builder.Query.TrimStart('?');
@@ -1590,7 +1598,9 @@ public static class TrackerChecker
         }
         var connectionId = BinaryPrimitives.ReadUInt64BigEndian(connSpan[8..]);
 
-        var ih = InfoHashBytes(infoHash) ?? RandomNumberGenerator.GetBytes(20);
+        var ih = InfoHashBytes(infoHash);
+        if (ih is null)
+            return (false, null, false, "invalid 20-byte info hash");
         var transAnnounce = (uint)Random.Shared.NextInt64(0, uint.MaxValue);
         var annReq = new byte[98];
         BinaryPrimitives.WriteUInt64BigEndian(annReq, connectionId);
