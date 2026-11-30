@@ -582,7 +582,7 @@ public static class TrackerChecker
         return ms.ToArray();
     }
 
-    private static List<IPAddress> ParseDnsResponse(
+    internal static List<IPAddress> ParseDnsResponse(
         ReadOnlySpan<byte> response, ushort expectedId, string expectedHost, ushort expectedType)
     {
         if (response.Length < 12)
@@ -1333,7 +1333,7 @@ public static class TrackerChecker
         return indicators.Any(ind => lower.Contains(ind));
     }
 
-    private static bool BdecodeSimple(ReadOnlySpan<byte> data)
+    internal static bool BdecodeSimple(ReadOnlySpan<byte> data)
     {
         if (data.Length < 2 || data[0] != (byte)'d') return false;
 
@@ -1653,39 +1653,10 @@ public static class TrackerChecker
         var ping = start.ElapsedMilliseconds;
 
         var respSpan = annResp.Buffer.AsSpan();
-        if (respSpan.Length < 8)
+        if (!TryValidateUdpAnnounceResponse(respSpan, transAnnounce, out var validationError))
         {
-            LogUdp($"✗ {trackerUrl} announce response too short");
-            return (false, ping, false, "announce response too short");
-        }
-        var act = BinaryPrimitives.ReadUInt32BigEndian(respSpan);
-        var tr = BinaryPrimitives.ReadUInt32BigEndian(respSpan[4..]);
-        if (tr != transAnnounce)
-        {
-            LogUdp($"✗ {trackerUrl} announce transaction mismatch (act={act}, tr={tr})");
-            return (false, ping, false, "announce transaction mismatch");
-        }
-
-        if (act == 3)
-        {
-            var errorText = Encoding.UTF8.GetString(respSpan[8..]);
-            LogUdp($"✗ {trackerUrl} tracker error: {errorText}");
-            return (false, ping, false, $"tracker error: {errorText}");
-        }
-
-        if (act != 1)
-        {
-            LogUdp($"✗ {trackerUrl} announce action invalid (act={act}, tr={tr})");
-            return (false, ping, false, "invalid announce action");
-        }
-
-        if (respSpan.Length < 20)
-            return (false, ping, false, "announce response too short");
-
-        if ((respSpan.Length - 20) % 6 != 0)
-        {
-            LogUdp($"✗ {trackerUrl} malformed compact IPv4 peer payload");
-            return (false, ping, false, "malformed compact peer payload");
+            LogUdp($"✗ {trackerUrl} invalid announce response: {validationError}");
+            return (false, ping, false, validationError);
         }
 
         var has6 = ResponseHasIpv6Peers(respSpan);
@@ -1694,6 +1665,47 @@ public static class TrackerChecker
 
         LogUdp($"✓ {trackerUrl} {ping}ms{(has6 ? " +v6peers" : "")}");
         return (true, ping, has6, null);
+    }
+
+    internal static bool TryValidateUdpAnnounceResponse(
+        ReadOnlySpan<byte> response, uint expectedTransaction, out string? error)
+    {
+        error = null;
+        if (response.Length < 8)
+        {
+            error = "announce response too short";
+            return false;
+        }
+
+        var action = BinaryPrimitives.ReadUInt32BigEndian(response);
+        var transaction = BinaryPrimitives.ReadUInt32BigEndian(response[4..]);
+        if (transaction != expectedTransaction)
+        {
+            error = "announce transaction mismatch";
+            return false;
+        }
+
+        if (action == 3)
+        {
+            error = $"tracker error: {Encoding.UTF8.GetString(response[8..])}";
+            return false;
+        }
+        if (action != 1)
+        {
+            error = $"invalid announce action: {action}";
+            return false;
+        }
+        if (response.Length < 20)
+        {
+            error = "announce response too short";
+            return false;
+        }
+        if ((response.Length - 20) % 6 != 0)
+        {
+            error = "malformed compact IPv4 peer payload";
+            return false;
+        }
+        return true;
     }
 
     private static async Task<(bool Alive, long? Ping, bool HasIpv6Peers, string? Error)> CheckUdpWithFamilyAsync(
