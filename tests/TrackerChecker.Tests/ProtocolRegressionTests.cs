@@ -20,7 +20,7 @@ public sealed class ProtocolRegressionTests
     public void Bencode_FailureReason_IsRejected()
     {
         var response = Encoding.ASCII.GetBytes(
-            "d14:failure reason5:errore8:intervali180e5:peers0:e");
+            "d14:failure reason5:error8:intervali180e5:peers0:e");
 
         Assert.False(global::TrackerChecker.TrackerChecker.BdecodeSimple(response));
     }
@@ -52,7 +52,7 @@ public sealed class ProtocolRegressionTests
 
         Assert.False(global::TrackerChecker.TrackerChecker.TryValidateUdpAnnounceResponse(
             response, 0x12345678, out var error));
-        Assert.Contains("tracker error", error);
+        Assert.Contains("tracker error", error ?? string.Empty);
     }
 
     [Fact]
@@ -64,7 +64,7 @@ public sealed class ProtocolRegressionTests
 
         Assert.False(global::TrackerChecker.TrackerChecker.TryValidateUdpAnnounceResponse(
             response, 11, out var error));
-        Assert.Contains("transaction", error);
+        Assert.Contains("transaction", error ?? string.Empty);
     }
 
     [Fact]
@@ -81,7 +81,7 @@ public sealed class ProtocolRegressionTests
         BinaryPrimitives.WriteUInt32BigEndian(invalid.AsSpan(4), 10);
         Assert.False(global::TrackerChecker.TrackerChecker.TryValidateUdpAnnounceResponse(
             invalid, 10, out var error));
-        Assert.Contains("payload", error);
+        Assert.Contains("payload", error ?? string.Empty);
     }
 
     [Fact]
@@ -157,7 +157,7 @@ public sealed class ProtocolRegressionTests
 
         Assert.False(global::TrackerChecker.TrackerChecker.TryValidateWebSocketAnnounceResponse(
             response, out var error));
-        Assert.Contains("invalid", error);
+        Assert.Contains("invalid", error ?? string.Empty);
     }
 
     [Fact]
