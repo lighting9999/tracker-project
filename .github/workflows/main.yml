@@ -109,7 +109,11 @@ jobs:
           dotnet restore TrackerChecker.csproj -r linux-x64
           dotnet build TrackerChecker.csproj -c Release -r linux-x64 --no-restore
 
-      # 4. Publish the .NET application. This is a publish operation, not dotnet run.
+      # 4. Run protocol and CLI regression tests before publishing.
+      - name: Run TrackerChecker regression tests
+        run: dotnet test tests/TrackerChecker.Tests/TrackerChecker.Tests.csproj -c Release
+
+      # 5. Publish the .NET application. This is a publish operation, not dotnet run.
       - name: Publish TrackerChecker for linux-x64
         run: |
           dotnet publish TrackerChecker.csproj -c Release -r linux-x64 --self-contained true \
