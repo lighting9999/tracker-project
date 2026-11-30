@@ -2,6 +2,7 @@ name: Tracker data pipeline and frontend CI
 
 on:
   push:
+    branches: [master]
   pull_request:
   schedule:
     - cron: '0 */16 * * *'
@@ -146,6 +147,9 @@ jobs:
           node-version: '22'
           cache: npm
           cache-dependency-path: frontend/package-lock.json
+
+      - name: Generate static protocol export files
+        run: node frontend/scripts/generate-exports.mjs
 
       - name: Install frontend dependencies
         working-directory: frontend
