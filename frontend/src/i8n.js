@@ -2,18 +2,19 @@ import { createI18n } from 'vue-i18n'
 import zh from './locales/zh.json'
 import en from './locales/en.json'
 
-const messages = { zh, en }
+function initialLocale() {
+  if (typeof window !== 'undefined' && window.location.pathname.replace(/\/+$/, '') === '/en') return 'en'
+  try {
+    const saved = localStorage.getItem('lang')
+    if (saved === 'zh' || saved === 'en') return saved
+  } catch {}
+  return typeof navigator !== 'undefined' && navigator.language?.toLowerCase().startsWith('zh') ? 'zh' : 'en'
+}
 
-// 读取 localStorage 或浏览器语言
-const savedLang = localStorage.getItem('lang')
-const browserLang = navigator.language.split('-')[0]
-const locale = savedLang || (browserLang === 'zh' ? 'zh' : 'en')
-
-const i18n = createI18n({
-  legacy: false,         // 使用 Composition API
-  locale,
+export default createI18n({
+  legacy: false,
+  globalInjection: true,
+  locale: initialLocale(),
   fallbackLocale: 'en',
-  messages
+  messages: { zh, en }
 })
-
-export default i18n
