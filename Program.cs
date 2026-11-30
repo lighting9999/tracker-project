@@ -46,7 +46,7 @@ public static class Program
             TokenLimit = opt.RateLimit,
             TokensPerPeriod = opt.RateLimit,
             ReplenishmentPeriod = TimeSpan.FromSeconds(1),
-            QueueLimit = int.MaxValue,
+            QueueLimit = Math.Max(1, opt.Workers * 4),
             QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
             AutoReplenishment = true,
         });
@@ -95,31 +95,34 @@ public static class Program
 
         Console.WriteLine($"{Cyan}[INPUT]{Reset} 共 {allTrackers.Count} 个 tracker，其中 HTTP/HTTPS/I2P: {httpTrackers.Count}，UDP/WSS: {udpWssTrackers.Count}");
 
-        Console.WriteLine($"{Magenta}[DNS]{Reset} 开始预解析 DNS...");
-        await Task.WhenAll(
-            TrackerChecker.PreResolveDnsAsync(httpTrackers),
-            TrackerChecker.PreResolveDnsAsync(udpWssTrackers));
-        Console.WriteLine($"{Magenta}[DNS]{Reset} 预解析完成，开始检查...");
-
         using var cts = new CancellationTokenSource(TimeSpan.FromMinutes(12));
         var ct = cts.Token;
+
+        Console.WriteLine($"{Magenta}[DNS]{Reset} 开始预解析 DNS...");
+        try
+        {
+            await Task.WhenAll(
+                TrackerChecker.PreResolveDnsAsync(httpTrackers, ct),
+                TrackerChecker.PreResolveDnsAsync(udpWssTrackers, ct));
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            Console.WriteLine($"{Yellow}[WARN]{Reset} DNS 预解析达到全局时间限制；将使用已缓存地址继续检查...");
+        }
+        Console.WriteLine($"{Magenta}[DNS]{Reset} 预解析完成，开始检查...");
 
         List<TrackerChecker.CheckResult> httpResults;
         List<TrackerChecker.CheckResult> udpResults;
 
         try
         {
-            var httpTask = httpTrackers.Count > 0
-                ? TrackerChecker.RunChecksAsync(httpTrackers, opt.Workers, opt.Retries, ct)
-                : Task.FromResult(new List<TrackerChecker.CheckResult>());
-
-            var udpTask = udpWssTrackers.Count > 0
-                ? TrackerChecker.RunChecksAsync(udpWssTrackers, opt.Workers, opt.Retries, ct)
-                : Task.FromResult(new List<TrackerChecker.CheckResult>());
-
-            await Task.WhenAll(httpTask, udpTask);
-            httpResults = await httpTask;
-            udpResults = await udpTask;
+            var allResults = await TrackerChecker.RunChecksAsync(allTrackers, opt.Workers, opt.Retries, ct);
+            httpResults = allResults
+                .Where(r => TrackerChecker.GetProtocolFromUrl(r.Url) is "http" or "https" or "i2p")
+                .ToList();
+            udpResults = allResults
+                .Where(r => TrackerChecker.GetProtocolFromUrl(r.Url) is "udp" or "ws" or "wss")
+                .ToList();
         }
         catch (OperationCanceledException)
         {
@@ -275,6 +278,24 @@ public sealed class CliOptions
                     break;
             }
         }
+
+        if (string.IsNullOrWhiteSpace(o.Input))
+            throw new ArgumentException("-input 不能为空");
+        if (o.Workers is < 1 or > 4096)
+            throw new ArgumentOutOfRangeException("-workers", "范围必须为 1..4096");
+        if (o.Retries is < 0 or > 10)
+            throw new ArgumentOutOfRangeException("-retries", "范围必须为 0..10");
+        if (o.RateLimit is < 1 or > 100000)
+            throw new ArgumentOutOfRangeException("-rate-limit", "范围必须为 1..100000");
+        if (o.DnsTimeout <= TimeSpan.Zero || o.DnsTimeout > TimeSpan.FromMinutes(2))
+            throw new ArgumentOutOfRangeException("-dns-timeout", "范围必须大于 0 且不超过 2 分钟");
+        if (string.IsNullOrWhiteSpace(o.Output))
+            throw new ArgumentException("-output 不能为空");
+        if (o.DoHServers.Count == 0 || o.DoHServers.Any(server =>
+            !Uri.TryCreate(server, UriKind.Absolute, out var uri) ||
+            uri.Scheme != Uri.UriSchemeHttps || string.IsNullOrWhiteSpace(uri.Host)))
+            throw new ArgumentException("-doh-servers 仅接受有效的 HTTPS DoH URL");
+
         return o;
     }
 
@@ -298,7 +319,8 @@ public sealed class CliOptions
         // 纯数字 → 秒（如 "5"、"1.5"）
         if (double.TryParse(raw, NumberStyles.Float, CultureInfo.InvariantCulture, out var plainSecs))
         {
-            if (plainSecs < 0) throw new ArgumentException($"{flag} 不能为负数: {raw}");
+            if (!double.IsFinite(plainSecs) || plainSecs <= 0 || plainSecs > 120)
+                throw new ArgumentException($"{flag} 必须大于 0 且不超过 120 秒: {raw}");
             return TimeSpan.FromSeconds(plainSecs);
         }
 
@@ -339,8 +361,8 @@ public sealed class CliOptions
 
         if (!parsedAny)
             throw new ArgumentException($"{flag} 非法 duration: {raw}");
-        if (totalSeconds < 0)
-            throw new ArgumentException($"{flag} 不能为负数: {raw}");
+        if (!double.IsFinite(totalSeconds) || totalSeconds <= 0 || totalSeconds > 120)
+            throw new ArgumentException($"{flag} 必须大于 0 且不超过 120 秒: {raw}");
 
         return TimeSpan.FromSeconds(totalSeconds);
     }
