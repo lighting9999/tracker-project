@@ -1685,7 +1685,6 @@ public static class TrackerChecker
             LogWss($"✗ {family} {trackerUrl}: {ex.Message}");
             return (false, null, ex.Message);
         }
-        finally { }
     }
 
     public static async Task<(string Status, long? Ping, bool? V4, bool? V6)> CheckWssAsync(
