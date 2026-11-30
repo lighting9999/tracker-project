@@ -147,14 +147,14 @@ jobs:
           echo "Pages artifact:"
           find dist -maxdepth 2 -type f -printf '%P (%s bytes)\n' | sort
       - name: Deploy to Cloudflare Pages
-        if: github.event_name != 'pull_request' && (github.event_name != 'push' || github.ref == 'refs/heads/master')
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: pages deploy dist/ --project-name=${{ secrets.CF_PAGES_PROJECT_NAME }} --branch=master
       - name: Commit refreshed data
-        if: github.event_name != 'pull_request' && (github.event_name != 'push' || github.ref == 'refs/heads/master')
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
         run: |
           date +'%Y%m%d%H' > date.txt
           git add public/ date.txt 2>/dev/null || true
