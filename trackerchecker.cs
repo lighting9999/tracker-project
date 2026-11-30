@@ -50,12 +50,11 @@ public static class TrackerChecker
 
     public static bool Compact0Fallback { get; set; }
     public static bool InsecureSkip { get; set; }
-    public static string? CustomDns { get; set; } = "1.1.1.1,8.8.8.8,9.9.9.9";
-    public static bool UseDoH { get; set; }
     public static List<string> DoHServers { get; set; } = new()
     {
-        "https://1.1.1.1/dns-query",
-        "https://8.8.8.8/dns-query",
+        "https://cloudflare-dns.com/dns-query",
+        "https://dns.google/dns-query",
+        "https://doh.dns.sb/dns-query",
     };
     public static TimeSpan DnsTimeout { get; set; } = TimeSpan.FromSeconds(5);
     public static RateLimiter? RateLimiter { get; set; }
@@ -75,6 +74,14 @@ public static class TrackerChecker
     private static readonly ConcurrentDictionary<string, HttpClient> HttpClientCache = new();
     private static readonly object HttpWarmLock = new();
     private static bool _httpWarmed;
+
+    private static readonly IReadOnlyDictionary<string, IPAddress[]> DohBootstrapAddresses =
+        new Dictionary<string, IPAddress[]>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["cloudflare-dns.com"] = new[] { IPAddress.Parse("1.1.1.1"), IPAddress.Parse("1.0.0.1") },
+            ["dns.google"] = new[] { IPAddress.Parse("8.8.8.8"), IPAddress.Parse("8.8.4.4") },
+            ["doh.dns.sb"] = new[] { IPAddress.Parse("185.222.222.222"), IPAddress.Parse("45.11.45.11") },
+        };
 
     private static readonly HttpClient DohHttpClient;
 
@@ -109,55 +116,58 @@ public static class TrackerChecker
             AutomaticDecompression = DecompressionMethods.All,
             PooledConnectionLifetime = TimeSpan.FromMinutes(5),
             EnableMultipleHttp2Connections = true,
+            SslOptions = new SslClientAuthenticationOptions
+            {
+                // DoH TLS validation is always strict, even when -insecure is used
+                // for testing tracker endpoints.
+                RemoteCertificateValidationCallback = (_, _, _, errors) =>
+                    errors == SslPolicyErrors.None,
+            },
         };
-        handler.SslOptions = new SslClientAuthenticationOptions
-        {
-            RemoteCertificateValidationCallback = (_, _, _, _) => InsecureSkip,
-        };
+
+        // Bootstrap IPs are pinned for the configured resolvers. The DoH endpoint
+        // hostname is still used for TLS SNI and certificate-name validation.
         handler.ConnectCallback = async (context, ct) =>
         {
             var host = context.DnsEndPoint.Host;
             var port = context.DnsEndPoint.Port;
+            IPAddress[] candidates;
 
-            IPAddress ip;
-            if (IPAddress.TryParse(host, out var parsed))
-            {
-                ip = parsed;
-            }
+            if (IPAddress.TryParse(host, out var literal))
+                candidates = new[] { literal };
+            else if (DohBootstrapAddresses.TryGetValue(host, out var pinned))
+                candidates = pinned;
             else
+                throw new IOException($"No pinned DoH bootstrap IP is configured for '{host}'.");
+
+            Exception? lastError = null;
+            foreach (var ip in candidates)
             {
-                IPAddress[] addrs;
+                var socket = new Socket(ip.AddressFamily, SocketType.Stream, ProtocolType.Tcp)
+                {
+                    NoDelay = true,
+                };
                 try
                 {
-                    addrs = await ResolveAsync(host, ct);
+                    await socket.ConnectAsync(new IPEndPoint(ip, port), ct);
+                    return new NetworkStream(socket, ownsSocket: true);
                 }
                 catch (Exception ex)
                 {
-                    throw new IOException($"cannot resolve DoH host {host}: {ex.Message}", ex);
+                    lastError = ex;
+                    socket.Dispose();
+                    if (ct.IsCancellationRequested) throw;
                 }
-                ip = addrs.FirstOrDefault(a => a.AddressFamily == AddressFamily.InterNetwork)
-                     ?? addrs.FirstOrDefault()
-                     ?? throw new IOException($"cannot resolve DoH host {host}");
             }
 
-            var socket = new Socket(ip.AddressFamily, SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };
-            try
-            {
-                await socket.ConnectAsync(new IPEndPoint(ip, port)).WaitAsync(ct);
-                return new NetworkStream(socket, ownsSocket: true);
-            }
-            catch
-            {
-                socket.Dispose();
-                throw;
-            }
+            throw new IOException($"Unable to connect to DoH endpoint {host}:{port} using its pinned bootstrap IPs.", lastError);
         };
 
         DohHttpClient = new HttpClient(handler, disposeHandler: true)
         {
-            Timeout = TimeSpan.FromSeconds(10),
+            Timeout = Timeout.InfiniteTimeSpan,
             DefaultRequestVersion = HttpVersion.Version20,
-            DefaultVersionPolicy = HttpVersionPolicy.RequestVersionOrHigher,
+            DefaultVersionPolicy = HttpVersion.RequestVersionOrLower,
         };
     }
 
@@ -239,34 +249,6 @@ public static class TrackerChecker
     }
 
     // ==================================================================
-    //  DNS 统一入口（核心修复）
-    // ==================================================================
-    /// <summary>
-    /// 统一的 host 解析辅助方法。
-    /// 使用兼容性最好的单参数 GetHostAddressesAsync(host) + WaitAsync(ct) 附加取消，
-    /// 避免依赖 (string, CancellationToken) 重载（该重载在部分裁剪运行时上不存在，
-    /// 会导致 CS1503 cannot convert from 'string' to 'System.Net.IPAddress'）。
-    /// </summary>
-    public static async Task<IPAddress[]> ResolveAsync(string host, CancellationToken ct = default)
-    {
-        try
-        {
-            return await Dns.GetHostAddressesAsync(host).WaitAsync(ct);
-        }
-        catch (OperationCanceledException) { throw; }
-        catch (Exception ex) when (
-            ex is MissingMethodException
-                or NotSupportedException
-                or NotImplementedException
-                or PlatformNotSupportedException
-                or EntryPointNotFoundException)
-        {
-            // 极少数运行时连单参数异步重载都被裁剪 → 兜底到同步版本
-            return await Task.Run(() => Dns.GetHostAddresses(host), ct);
-        }
-    }
-
-    // ==================================================================
     //  彩色日志
     // ==================================================================
     private static void EnsureLogTask()
@@ -293,7 +275,6 @@ public static class TrackerChecker
     private static void LogDns(string m) => LogTag(Blue, "DNS", m);
     private static void LogDnsOk(string m) => LogTag(Green, "DNS", m);
     private static void LogDoh(string m) => LogTag(Magenta, "DOH", m);
-    private static void LogUdpDns(string m) => LogTag(Blue, "UDP-DNS", m);
     private static void LogCache(string m) => LogTag(Gray, "CACHE", m);
     private static void LogHttp(string m) => LogTag(Cyan, "HTTP", m);
     private static void LogUdp(string m) => LogTag(Yellow, "UDP", m);
@@ -473,11 +454,11 @@ public static class TrackerChecker
     }
 
     /// <summary>
-    /// 统一 host 解析：hosts → DoH → CustomDns(UDP) → 系统 DNS
+    /// Resolve tracker hosts using the local hosts file first, then HTTPS-only DoH.
+    /// No UDP/53 or operating-system DNS fallback is permitted.
     /// </summary>
     public static async Task<IPAddress[]> LookupIpWithHostsAsync(string host, CancellationToken ct)
     {
-        // 1. hosts 文件
         if (HostsMap.TryGetValue(host, out var ipStrings))
         {
             var ips = ipStrings
@@ -492,67 +473,24 @@ public static class TrackerChecker
             }
         }
 
-        // 2. DoH
-        if (UseDoH && DoHServers.Count > 0)
+        var (resolved, success) = await DohLookupAsync(host, ct);
+        if (success)
         {
-            var (ips, success) = await DohLookupAsync(host, ct);
-            if (success)
-            {
-                LogDnsOk($"{host} -> {(ips.Length == 0 ? "NXDOMAIN" : string.Join(",", ips.Select(i => i.ToString())))} (DoH)");
-                return ips;
-            }
-            LogDoh($"DoH 全部服务器失败，回退: {host}");
+            LogDnsOk($"{host} -> {(resolved.Length == 0 ? "NXDOMAIN/NODATA" : string.Join(",", resolved.Select(i => i.ToString())))} (DoH)");
+            return resolved;
         }
 
-        // 3. CustomDns (UDP)
-        if (!string.IsNullOrWhiteSpace(CustomDns))
-        {
-            var servers = CustomDns.Split(',',
-                StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-            foreach (var srv in servers)
-            {
-                try
-                {
-                    var ips = await UdpDnsLookupAsync(srv, host, ct);
-                    if (ips.Length > 0)
-                    {
-                        LogDnsOk($"{host} -> {string.Join(",", ips.Select(i => i.ToString()))} (UDP-DNS {srv})");
-                        return ips;
-                    }
-                }
-                catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
-                catch (Exception ex)
-                {
-                    LogUdpDns($"{srv} 查询 {host} 失败: {ex.Message}");
-                }
-            }
-        }
-
-        // 4. 系统 DNS（统一走 ResolveAsync）
-        try
-        {
-            var result = await ResolveAsync(host, ct);
-            if (result.Length > 0)
-                LogDnsOk($"{host} -> {string.Join(",", result.Select(i => i.ToString()))} (system)");
-            return result;
-        }
-        catch (OperationCanceledException) { throw; }
-        catch
-        {
-            return Array.Empty<IPAddress>();
-        }
+        LogDoh($"所有 DoH 服务器均失败，拒绝回退到 UDP/System DNS: {host}");
+        return Array.Empty<IPAddress>();
     }
 
     // ---------- DoH ----------
     private static async Task<(IPAddress[] Ips, bool Success)> DohLookupAsync(string host, CancellationToken ct)
     {
-        var servers = DoHServers;
-        if (servers.Count == 0) return (Array.Empty<IPAddress>(), false);
+        var servers = DoHServers.ToArray();
+        if (servers.Length == 0) return (Array.Empty<IPAddress>(), false);
 
-        var start = Random.Shared.Next(servers.Count);
-        for (int i = 0; i < servers.Count; i++)
-        {
-            var server = servers[(start + i) % servers.Count];
+        foreach (var server in servers)
             try
             {
                 LogDoh($"查询 {host} via {server}");
@@ -606,79 +544,10 @@ public static class TrackerChecker
 
         using var resp = await DohHttpClient.SendAsync(req, ct);
         resp.EnsureSuccessStatusCode();
+        if (!string.Equals(resp.Content.Headers.ContentType?.MediaType, "application/dns-message", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException($"Unexpected DoH content type: {resp.Content.Headers.ContentType}");
         var bytes = await resp.Content.ReadAsByteArrayAsync(ct);
         return ParseDnsResponse(bytes, expectedId);
-    }
-
-    // ---------- UDP DNS ----------
-    private static async Task<IPAddress[]> UdpDnsLookupAsync(string server, string host, CancellationToken ct)
-    {
-        var (hostPart, port) = SplitHostPort(server, 53);
-        IPAddress dnsIp;
-        if (IPAddress.TryParse(hostPart, out var parsed))
-        {
-            dnsIp = parsed;
-        }
-        else
-        {
-            IPAddress[] addrs;
-            try
-            {
-                addrs = await ResolveAsync(hostPart, ct);
-            }
-            catch (Exception ex)
-            {
-                throw new IOException($"cannot resolve DNS server {hostPart}: {ex.Message}", ex);
-            }
-            dnsIp = addrs.FirstOrDefault(a => a.AddressFamily == AddressFamily.InterNetwork)
-                    ?? addrs.FirstOrDefault()
-                    ?? throw new IOException($"cannot resolve DNS server {hostPart}");
-        }
-
-        using var udp = new UdpClient(dnsIp.AddressFamily);
-        udp.Connect(dnsIp, port);
-
-        var id = (ushort)Random.Shared.Next(0, 1 << 16);
-        var ips = new List<IPAddress>();
-
-        // A
-        try
-        {
-            var qa = BuildDnsQuery(host, 1, id);
-            await udp.SendAsync(qa, ct);
-            using var recvCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-            recvCts.CancelAfter(DnsTimeout);
-            var r = await udp.ReceiveAsync(recvCts.Token);
-            ips.AddRange(ParseDnsResponse(r.Buffer, id));
-        }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
-        catch { }
-
-        // AAAA
-        try
-        {
-            var qa6 = BuildDnsQuery(host, 28, id);
-            await udp.SendAsync(qa6, ct);
-            using var recvCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-            recvCts.CancelAfter(DnsTimeout);
-            var r = await udp.ReceiveAsync(recvCts.Token);
-            ips.AddRange(ParseDnsResponse(r.Buffer, id));
-        }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
-        catch { }
-
-        return ips.ToArray();
-    }
-
-    private static (string Host, int Port) SplitHostPort(string s, int defaultPort)
-    {
-        var idx = s.LastIndexOf(':');
-        if (idx > 0 && !s.Contains(']'))
-        {
-            if (int.TryParse(s[(idx + 1)..], out var p) && p > 0 && p <= 65535)
-                return (s[..idx], p);
-        }
-        return (s, defaultPort);
     }
 
     // ---------- DNS wire format ----------
@@ -714,36 +583,51 @@ public static class TrackerChecker
 
     private static List<IPAddress> ParseDnsResponse(ReadOnlySpan<byte> response, ushort expectedId)
     {
-        var ips = new List<IPAddress>();
-        if (response.Length < 12) return ips;
+        if (response.Length < 12)
+            throw new InvalidDataException("DNS response is shorter than the 12-byte header.");
 
         var id = BinaryPrimitives.ReadUInt16BigEndian(response);
-        if (id != expectedId) return ips;
+        if (id != expectedId)
+            throw new InvalidDataException("DNS response ID does not match the query.");
 
         var flags = BinaryPrimitives.ReadUInt16BigEndian(response[2..]);
-        if ((flags & 0x000F) != 0) return ips;
+        if ((flags & 0x8000) == 0)
+            throw new InvalidDataException("DNS packet is not marked as a response.");
+        if ((flags & 0x0200) != 0)
+            throw new InvalidDataException("Truncated DNS response received over DoH.");
+
+        var rcode = flags & 0x000F;
+        if (rcode == 3) // NXDOMAIN is a valid negative answer, not a resolver failure.
+            return new List<IPAddress>();
+        if (rcode != 0)
+            throw new IOException($"DoH resolver returned DNS RCODE={rcode}.");
 
         var qdcount = BinaryPrimitives.ReadUInt16BigEndian(response[4..]);
         var ancount = BinaryPrimitives.ReadUInt16BigEndian(response[6..]);
+        if (qdcount == 0)
+            throw new InvalidDataException("DNS response does not contain the echoed question.");
 
         int pos = 12;
         for (int i = 0; i < qdcount; i++)
         {
             pos = SkipDnsName(response, pos);
-            if (pos < 0 || pos + 4 > response.Length) return ips;
+            if (pos < 0 || pos + 4 > response.Length)
+                throw new InvalidDataException("Malformed DNS question section.");
             pos += 4;
         }
 
+        var ips = new List<IPAddress>();
         for (int i = 0; i < ancount; i++)
         {
             pos = SkipDnsName(response, pos);
-            if (pos < 0 || pos + 10 > response.Length) break;
+            if (pos < 0 || pos + 10 > response.Length)
+                throw new InvalidDataException("Malformed DNS answer header.");
 
             var type = BinaryPrimitives.ReadUInt16BigEndian(response[pos..]);
             var rdlen = BinaryPrimitives.ReadUInt16BigEndian(response[(pos + 8)..]);
             pos += 10;
-
-            if (pos + rdlen > response.Length) break;
+            if (pos + rdlen > response.Length)
+                throw new InvalidDataException("Malformed DNS answer payload.");
 
             if (type == 1 && rdlen == 4)
                 ips.Add(new IPAddress(response.Slice(pos, 4)));
@@ -752,6 +636,7 @@ public static class TrackerChecker
 
             pos += rdlen;
         }
+
         return ips;
     }
 
@@ -935,7 +820,7 @@ public static class TrackerChecker
         {
             try
             {
-                var addrs = await ResolveAsync(proxy.Host, ct);
+                var addrs = await CachedLookupAsync(proxy.Host, ct);
                 proxyIp = addrs.FirstOrDefault(a => a.AddressFamily == AddressFamily.InterNetwork)
                           ?? addrs.FirstOrDefault()
                           ?? throw new IOException($"cannot resolve SOCKS5 proxy {proxy.Host}");
