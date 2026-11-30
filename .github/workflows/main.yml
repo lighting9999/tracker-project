@@ -2,6 +2,7 @@ name: Tracker data pipeline and frontend CI
 
 on:
   push:
+    branches: [master]
   pull_request:
   schedule:
     - cron: '0 */16 * * *'
