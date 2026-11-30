@@ -735,26 +735,37 @@ public static class TrackerChecker
         string host, int port, bool ipv4Only, bool ipv6Only, CancellationToken ct)
     {
         var ips = await CachedLookupAsync(host, ct);
-        var target = ips.FirstOrDefault(ip =>
+        var candidates = ips.Where(ip =>
             ipv4Only ? ip.AddressFamily == AddressFamily.InterNetwork :
             ipv6Only ? ip.AddressFamily == AddressFamily.InterNetworkV6 :
-            true);
+            true).ToArray();
 
-        if (target is null)
+        if (candidates.Length == 0)
             throw new InvalidOperationException($"no suitable IP address for {host}");
 
-        LogDns($"连接 {target}:{port} (from {host})");
-        var socket = new Socket(target.AddressFamily, SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };
-        try
+        Exception? lastError = null;
+        foreach (var target in candidates)
         {
-            await socket.ConnectAsync(new IPEndPoint(target, port)).WaitAsync(ct);
-            return new NetworkStream(socket, ownsSocket: true);
+            var socket = new Socket(target.AddressFamily, SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };
+            try
+            {
+                LogDns($"连接 {target}:{port} (from {host})");
+                await socket.ConnectAsync(new IPEndPoint(target, port), ct);
+                return new NetworkStream(socket, ownsSocket: true);
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested)
+            {
+                socket.Dispose();
+                throw;
+            }
+            catch (Exception ex)
+            {
+                lastError = ex;
+                socket.Dispose();
+            }
         }
-        catch
-        {
-            socket.Dispose();
-            throw;
-        }
+
+        throw new IOException($"Unable to connect to {host}:{port} using {candidates.Length} resolved address(es).", lastError);
     }
 
     // ==================================================================
@@ -1057,19 +1068,13 @@ public static class TrackerChecker
     //  HTTP 检查
     // ==================================================================
     private static async Task<(bool Alive, long? Ping, bool HasIpv6Peers, string? Error)> CheckHttpAttemptAsync(
-        string trackerUrl, string infoHash, bool compact, bool ipv4Only, bool ipv6Only, string? hostPort,
+        string trackerUrl, string infoHash, bool compact, bool ipv4Only, bool ipv6Only,
         CancellationToken ct)
     {
         if (!Uri.TryCreate(trackerUrl, UriKind.Absolute, out var baseUri))
             return (false, null, false, "invalid url");
 
         var builder = new UriBuilder(baseUri);
-        if (!string.IsNullOrEmpty(hostPort))
-        {
-            var parts = hostPort.Split(':');
-            if (parts.Length == 2) { builder.Host = parts[0]; builder.Port = int.Parse(parts[1]); }
-            else builder.Host = hostPort;
-        }
 
         var query = HttpUtility.ParseQueryString(baseUri.Query);
         var raw = InfoHashBytes(infoHash);
@@ -1186,35 +1191,9 @@ public static class TrackerChecker
             if (!lease.IsAcquired) return (false, null, false, "rate limited");
         }
 
-        var u = new Uri(trackerUrl);
-        var scheme = u.Scheme.ToLowerInvariant();
-        var host = u.Host;
-        var originalPort = u.IsDefaultPort ? null : u.Port.ToString();
-        var isI2P = host.EndsWith(".i2p", StringComparison.OrdinalIgnoreCase);
-
-        var ports = new List<string?>();
-        if (!string.IsNullOrEmpty(originalPort)) ports.Add(originalPort);
-        if (scheme == "http") ports.Add("80");
-        else if (scheme == "https") ports.Add("443");
-        if (isI2P) { ports.Add("80"); ports.Add("443"); }
-        ports.Add(null);
-
-        var seen = new HashSet<string>();
-        foreach (var port in ports)
-        {
-            string? hostPort;
-            if (port is not null) hostPort = $"{host}:{port}";
-            else if (IPAddress.TryParse(host, out var ip) && ip.AddressFamily == AddressFamily.InterNetworkV6)
-                hostPort = $"[{host}]";
-            else hostPort = host;
-
-            if (!seen.Add(hostPort ?? host)) continue;
-            var (alive, ping, has6, _) = await CheckHttpAttemptAsync(
-                trackerUrl, infoHash, compact, ipv4Only, ipv6Only, hostPort, ct);
-            if (alive) return (true, ping, has6, null);
-        }
-
-        return (false, null, false, "all ports failed");
+        // A tracker URL's explicit port is authoritative. Never probe unrelated
+        // fallback ports and report a different endpoint as the configured tracker.
+        return await CheckHttpAttemptAsync(trackerUrl, infoHash, compact, ipv4Only, ipv6Only, ct);
     }
 
     public static async Task<(string Status, long? Ping, bool? V4, bool? V6)> CheckHttpAsync(
@@ -1629,22 +1608,9 @@ public static class TrackerChecker
         }
 
         var u = new Uri(trackerUrl);
-        var originalPort = u.IsDefaultPort ? null : u.Port.ToString();
-        var ports = new List<string?>();
-        if (!string.IsNullOrEmpty(originalPort)) ports.Add(originalPort);
-        ports.Add("6969");
-        ports.Add("1337");
-        if (!string.IsNullOrEmpty(originalPort) && originalPort != "6969" && originalPort != "1337")
-            ports.Add(originalPort);
-
-        var seen = new HashSet<string>();
-        foreach (var port in ports)
-        {
-            if (port is null || !seen.Add(port)) continue;
-            var (alive, ping, has6, _) = await CheckUdpAttemptAsync(trackerUrl, infoHash, ipv6Only, port, ct);
-            if (alive) return (true, ping, has6, null);
-        }
-        return (false, null, false, "all UDP ports failed");
+        // UDP tracker ports are part of the tracker URL and must not be guessed.
+        var port = u.IsDefaultPort ? "6969" : u.Port.ToString();
+        return await CheckUdpAttemptAsync(trackerUrl, infoHash, ipv6Only, port, ct);
     }
 
     public static async Task<(string Status, long? Ping, bool? V4, bool? V6)> CheckUdpAsync(
