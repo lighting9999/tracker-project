@@ -179,6 +179,8 @@ The `-dns` and `-doh` switches have been removed because DoH is now mandatory. U
 
 The .NET regression suite is located in `tests/TrackerChecker.Tests/` and runs in pull-request CI before publishing.
 
+**Proxy scope:** SOCKS5 currently proxies TCP tracker connections (HTTP/HTTPS/WS/WSS). UDP tracker datagrams and DoH requests connect directly; the application prints a warning when a SOCKS5 proxy is configured. SOCKS5 UDP ASSOCIATE is not implemented.
+
 # Technical Notes
 
 The project focuses on:
