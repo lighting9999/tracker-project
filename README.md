@@ -133,14 +133,15 @@ Workflow file:
 
 # Website
 
-The website is a Vue 3 + Vite single-page application.
+The website is a React + TypeScript 7 + Vite static single-page application.
 
-- Frontend source: `frontend/`
-- Data source: `public/trackers.json`
+- Frontend source: `frontend/` (React + TypeScript 7)
+- Versioned static API: `/api/v1/trackers.json` (legacy alias: `/trackers.json`)
+- Text lists: `/tracker_all.txt`, `/trackers_best.txt`, and protocol-specific `.txt` files
 - Build output: `frontend/dist/`
-- Hosting: Cloudflare Pages via GitHub Actions
+- Hosting: Cloudflare Pages Git integration (static assets only)
 
-The dashboard reads the generated JSON directly, normalizes the PascalCase fields emitted by TrackerChecker, and provides filtering, sorting, pagination, protocol statistics, and downloads.
+The dashboard reads the versioned static JSON API, normalizes the PascalCase fields emitted by TrackerChecker, and provides filtering, sorting, pagination, protocol statistics, bilingual UI, theme switching, copy actions, and static downloads. No Workers, D1, R2, SSR, or server API are used.
 
 ---
 
@@ -148,7 +149,7 @@ The dashboard reads the generated JSON directly, normalizes the PascalCase field
 
 ```text
 tracker-project/
-├── frontend/                 # Vue 3 + Vite dashboard
+├── frontend/                 # React + TypeScript 7 + Vite dashboard
 ├── public/
 │   ├── trackers.json         # Generated tracker validation data
 │   └── trackers_best.txt     # Curated tracker list

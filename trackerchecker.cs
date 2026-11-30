@@ -2005,6 +2005,7 @@ public static class TrackerChecker
 
         var txtFiles = new Dictionary<string, List<string>>
         {
+            ["tracker_all.txt"] = allEntries.Keys.OrderBy(x => x, StringComparer.Ordinal).ToList(),
             ["trackers_best.txt"] = aliveList,
             ["trackers_best_http.txt"] = SortUnique(aliveHttp),
             ["trackers_best_https.txt"] = SortUnique(aliveHttps),
