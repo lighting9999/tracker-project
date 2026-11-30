@@ -95,6 +95,10 @@ public static class Program
         }
 
         Console.WriteLine($"{Cyan}[INPUT]{Reset} 共 {allTrackers.Count} 个 tracker，其中 HTTP/HTTPS/I2P: {httpTrackers.Count}，UDP/WSS: {udpWssTrackers.Count}");
+        if (TrackerChecker.Socks5Proxy is not null)
+        {
+            Console.WriteLine($"{Yellow}[WARN]{Reset} SOCKS5 仅代理 TCP Tracker（HTTP/HTTPS/WS/WSS）；UDP Tracker 和 DoH 查询仍使用直连网络。");
+        }
 
         using var cts = new CancellationTokenSource(TimeSpan.FromMinutes(12));
         var ct = cts.Token;
