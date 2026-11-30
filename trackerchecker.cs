@@ -439,7 +439,8 @@ public static class TrackerChecker
     /// </summary>
     public static async Task<IPAddress[]> LookupIpWithHostsAsync(string host, CancellationToken ct)
     {
-        if (IPAddress.TryParse(host, out var literal))
+        var literalHost = host.Trim('[', ']');
+        if (IPAddress.TryParse(literalHost, out var literal))
             return new[] { literal };
 
         if (HostsMap.TryGetValue(host, out var ipStrings))
@@ -899,7 +900,7 @@ public static class TrackerChecker
 
         // 修复：避免 DnsEndPoint 在 Socket.ConnectAsync 内部触发系统 DNS
         IPAddress proxyIp;
-        if (IPAddress.TryParse(proxy.Host, out var parsed))
+        if (IPAddress.TryParse(proxy.Host.Trim('[', ']'), out var parsed))
         {
             proxyIp = parsed;
         }
@@ -953,7 +954,8 @@ public static class TrackerChecker
                 await stream.WriteAsync(auth, ct);
                 var authReply = new byte[2];
                 await stream.ReadExactlyAsync(authReply, ct);
-                if (authReply[1] != 0x00) throw new IOException("SOCKS auth failed");
+                if (authReply[0] != 0x01 || authReply[1] != 0x00)
+                    throw new IOException("SOCKS auth failed");
             }
             else if (reply[1] != 0x00) throw new IOException($"SOCKS auth method not supported: {reply[1]}");
 
@@ -966,9 +968,10 @@ public static class TrackerChecker
             }
             else
             {
-                addressBytes = Encoding.UTF8.GetBytes(destHost);
+                var asciiHost = new IdnMapping().GetAscii(destHost.TrimEnd('.'));
+                addressBytes = Encoding.ASCII.GetBytes(asciiHost);
                 if (addressBytes.Length is 0 or > 255)
-                    throw new IOException("SOCKS destination hostname must contain 1..255 UTF-8 bytes.");
+                    throw new IOException("SOCKS destination hostname must contain 1..255 ASCII bytes.");
                 addressType = 0x03;
             }
 
@@ -983,7 +986,8 @@ public static class TrackerChecker
 
             var resp = new byte[4];
             await stream.ReadExactlyAsync(resp, ct);
-            if (resp[0] != 0x05 || resp[1] != 0x00) throw new IOException($"SOCKS connect failed: {resp[1]}");
+            if (resp[0] != 0x05 || resp[1] != 0x00 || resp[2] != 0x00)
+                throw new IOException($"SOCKS connect failed: {resp[1]}");
 
             int addrLen = resp[3] switch
             {
@@ -1028,7 +1032,7 @@ public static class TrackerChecker
             throw new IOException($"Invalid SAM port in endpoint: {SamHost}");
 
         IPAddress[] addresses;
-        if (IPAddress.TryParse(samUri.Host, out var literal))
+        if (IPAddress.TryParse(samUri.Host.Trim('[', ']'), out var literal))
             addresses = new[] { literal };
         else
             addresses = await CachedLookupAsync(samUri.Host, ct);
@@ -1490,7 +1494,7 @@ public static class TrackerChecker
         IPAddress[] ips;
         try
         {
-            if (IPAddress.TryParse(host, out var literal))
+            if (IPAddress.TryParse(host.Trim('[', ']'), out var literal))
                 ips = new[] { literal };
             else
                 ips = await CachedLookupAsync(host, ct);
