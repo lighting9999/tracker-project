@@ -1353,7 +1353,6 @@ public static class TrackerChecker
 
         var pos = 1;
         var hasInterval = false;
-        var hasPeers = false;
         var hasFailureReason = false;
 
         while (pos < data.Length && data[pos] != (byte)'e')
@@ -1388,7 +1387,6 @@ public static class TrackerChecker
                     if (!SkipBencodeValue(data, ref pos, 0)) return false;
                 }
                 else return false;
-                hasPeers = true;
                 continue;
             }
 
@@ -1397,7 +1395,6 @@ public static class TrackerChecker
                 if (!char.IsAsciiDigit((char)data[pos]) ||
                     !TryReadBencodeString(data, ref pos, out var peers6) || peers6.Length % 18 != 0)
                     return false;
-                hasPeers = true;
                 continue;
             }
 
@@ -1406,7 +1403,9 @@ public static class TrackerChecker
         }
 
         // A failure reason is an explicit tracker rejection, never an ALIVE response.
-        return !hasFailureReason && hasInterval && hasPeers &&
+        // Trackers may omit peers when numwant=0 or when no peers are available.
+        // Any peer payload that is present is still validated above.
+        return !hasFailureReason && hasInterval &&
                pos == data.Length - 1 && data[pos] == (byte)'e';
     }
 
