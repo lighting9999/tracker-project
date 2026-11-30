@@ -223,6 +223,15 @@ watch([search, statusFilter, protocolFilter, ipv6Filter, pageSize], () => {
           <article class="stat-card"><div class="stat-label">失效</div><div class="stat-value bad">{{ stats.dead.toLocaleString() }}</div></article>
           <article class="stat-card"><div class="stat-label">无效</div><div class="stat-value warn">{{ stats.invalid.toLocaleString() }}</div></article>
         </div>
+        <div v-if="!loading" class="ipv6-summary mt-3">
+          <div class="d-flex justify-content-between align-items-center gap-3 flex-wrap">
+            <div><div class="stat-label">在线 Tracker 的 IPv6 支持</div><strong>{{ stats.ipv6Alive.toLocaleString() }}</strong><span class="small text-muted"> / {{ stats.alive.toLocaleString() }} · {{ stats.ipv6Pct.toFixed(1) }}%</span></div>
+            <span class="small text-muted">IPv4 only：{{ Math.max(0, stats.alive - stats.ipv6Alive).toLocaleString() }}</span>
+          </div>
+          <div class="progress mt-3" style="height: 12px" role="progressbar" :aria-valuenow="stats.ipv6Pct" aria-valuemin="0" aria-valuemax="100">
+            <div class="progress-bar bg-success" :style="{ width: Math.min(100, stats.ipv6Pct) + '%' }"></div>
+          </div>
+        </div>
       </section>
 
       <section class="mb-5">
