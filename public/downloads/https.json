@@ -1,0 +1,2232 @@
+[
+  {
+    "Url": "https://00.alarmasqueretaro.com/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://00.mercax.com/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://00.xxtor.com/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://004430.xyz/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://021912.xyz/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://0d.kebhana.mx/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://1.tracker.eu.org/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://104.244.79.229/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://104.28.1.30:8080/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://104.28.16.69/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://104.28.17.69/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://107.150.14.110:6969/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://109.121.134.121:1337/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://114.55.113.60:6969/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://125.227.35.196:6969/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://128.199.70.66:5944/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://1337.abcvg.info/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://157.7.202.64:8080/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://158.69.146.212:7777/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://173.254.204.71:1096/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://178.175.143.27/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://178.33.73.26:2710/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://182.176.139.129:6969/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://185.5.97.139:8089/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://188.165.253.109:1337/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://194.106.216.222/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://195.123.209.37:1337/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://2.tracker.eu.org/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://210.244.71.25:6969/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://210.244.71.26:6969/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://213.159.215.198:6970/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://213.163.67.56:1337/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://3.tracker.eu.org/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://337hhh.xyz/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://37.19.5.139:6969/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://37.19.5.155:6881/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://4.tracker.eu.org/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://46.4.109.148:6969/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://5.79.249.77:6969/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://5.79.83.193:2710/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://5.tracker.eu.org/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://51.254.244.161:6969/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://54.37.157.173/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://59.36.96.77:6969/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://74.82.52.209:6969/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://80.246.243.18:6969/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://81.200.2.231/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://85.17.19.180/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://87.248.186.252:8080/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://87.253.152.137/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://9001-digitaladeel-bkwl-launch-oovrfk6mpz.app.codeanywhere.com/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://91.216.110.47/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://91.217.91.21:3218/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://91.218.230.81:6969/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://93.92.64.5/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://aaa.army:8866/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://abir0dev.github.io/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://academic-p2p.appspot.com/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://agsvpt.trackers.work/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://agusiq-torrents.pl:6969/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://alpha.torrenttracker.nl/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://api.ipv4online.uk/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://atrack.pow7.com/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://banananetwork.qzz.io/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://bdremux.club/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://bigfoot1942.sektori.org/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://bittorrent.gongt.net/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://bittorrent.service.gongt.me:59443/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://bittracker.nekosunevr.co.uk/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://bot.ponomar-sibir.ru/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://bruisedfumblingmotion.sddsdsdsddsdss.repl.co/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://bt-tracker.wasmer.app/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://bt.080609.xyz/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://bt.beatrice-raws.org/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://bt.bontal.net/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://bt.endpot.com/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://bt.henbt.com:2710/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://bt.nfshost.com/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://bt.ptlsp.com/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://bt.pusacg.org:8080/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://bt2.080609.xyz/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://bt2.careland.com.cn:6969/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://btn-prod.ghostchu-services.top/tracker/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://burmese.app/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://carapax.net/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://carbon-bonsai-621.appspot.com/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://cernet-tracker.appspot.com/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://chdbits.xyz/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://chihaya-heroku.120181311.xyz/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://chihaya.de/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://cny.fan/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://colibri.parrot.run/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://connects.icu/Announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://danielcloud.ddns.net/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://dev.tracker.cf-identity-wallet.metadata.dev.cf-deployments.org/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://docker-tracker-production.up.railway.app/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://docs.github.com/en/site-policy/github-terms/github-terms-of-service).udp:/open.stealth.si:80/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://edge-team.cc/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://edgev.duckdns.org/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://evening-badlands-6215.herokuapp.com/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://explodie.org:6969/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://fbiagent.cyou/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://fxtt.ru:80/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://gargoyleperch.de/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://grifon.info:80/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://gwp2-v19.rinet.ru/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://gwp2-v19.rinet.ru:80/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://hcbt.pp.ua/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://hdpt.xyz/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://ht.therarbg.to/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://http1.torrust-tracker-demo.com/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://inferno.demonoid.is/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://ipv4.rer.lol:2710/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://ipv6.tracker.m-team.cc/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://jvavav.com/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://k.avc.cx/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://k.avc.cx/announce.php",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://k3tracker.cc/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://lattice.peerrelay.workers.dev/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://lima-peru.subventas.com/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://linetorrent.xyz/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://mathkangaroo.jp/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://mgtracker.org:2710/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://mgtracker.org:6969/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://nextpt.net/Announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://ns349743.ip-91-121-106.eu:80/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://nyaa.tracker.wf:7777/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://o-unkusrx.cloud.okteto.net/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://on.springsunday.net/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://open.acgnxtracker.com/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://open.acgtracker.com:1096/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://open.ftorrent.com/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://open.kickasstracker.com/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://open.lolicon.eu:7777/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://open.touki.ru/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://opentracker-milanesi.rhcloud.com/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://opentracker.8880085.xyz/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://opentracker.acgnx.se/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://opentracker.cc/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://opentracker.co/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://opentracker.i2p.rocks/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://opentracker.xyz/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://orgtgju.org/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://ourbits.club/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://p2p.azu.red/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://p2pdl.com/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://p4p.arenabg.ch:1337/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://p4p.arenabg.com:1337/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://php-bobcat.wasmer.app/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://pow7.com:80/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://prestige.minimafia.nl/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://private.minimafia.nl/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://pt.btschool.club/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://publictracker.pp.ua/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://pybittrack.retiolus.net/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://retracker.gorcomnet.ru/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://retracker.krs-ix.ru/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://retracker.krs-ix.ru:80/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://retracker.x2k.ru/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://retracker2.x2k.ru/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://secure.pow7.com/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://seeders-paradise.org/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://shahidrazi.online/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://socket.onvo.me/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://sparkle.ghostchu-services.top/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://sparkle.ghostchu-services.top/tracker/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://staticfile-bobcat.wasmer.app/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://t.213891.xyz/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://t.audiences.me/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://t.btcland.xyz/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://t.hddolby.com/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://t.hdhome.org/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://t.peer-exchange.download/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://t.quic.ws/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://t.ubits.club/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://t.warwarez.ru/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://t.zerg.pw/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://t1.hloli.org/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://t1.leech.ie/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://t1.pow7.com/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://t1.tokhmi.xyz/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://t2.leech.ie/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://t2.pow7.com/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://t3.leech.ie/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://thetracker.org:80/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://threads.canofsocks.com/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tk.mabo.ltd/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://torrent-tracker.hama3.net/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://torrent.gresille.org/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://torrent.opiums.eu/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://torrent.tracker.durukanbal.com/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://torrent.ubuntu.com/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://torrentonline.cc/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://torrents.linuxmint.com/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://torrents.linuxmint.com/announce.php",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://torrents.tmtime.dev/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://torrentsmd.com:8080/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://torrentsmd.eu:8080/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://torrentsmd.me:8080/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://torrust.canofsocks.com/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tp.m-team.cc/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tp.m-team.cc/announce.php",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tr-rh-zhuqiy.dgj055.icu/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tr-zhuqiy-1.dgj055.icu/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tr-zhuqiy-2.dgj055.icu/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tr.aag.moe/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tr.abiir.top/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tr.abir.ga/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tr.abirxo.cf/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tr.bangumi.moe:6969/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tr.bangumi.moe:9696/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tr.burnabyhighstar.com/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tr.doogh.club/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tr.fuckbitcoin.xyz/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tr.highstar.shop/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tr.kxmp.cf/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tr.kxmp.cf:80/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tr.kxmp.ml/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tr.nyacat.pw/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tr.qfruiti.com/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tr.qfruiti.in/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tr.ready4.icu/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tr.steins-gate.moe:2096/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tr.torland.ga/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tr.zukizuki.org/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tr2.trkb.ru/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://track.solcloud.eu/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://track3r.site/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker-zhuqiy.dgj055.icu/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker-zhuqiy.xn--1r3au8b.space/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.3moredays.com/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.4.babico.name.tr/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.7471.top/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.aburaya.live/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.acgnx.se/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.adgk.net/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.alaskantf.com/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.aletorrenty.pl:2710/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.amelia.fun/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.anibt.net/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.augrains.com/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.babico.name.tr/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.baka.ink/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.bangumi.zip/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.baravik.org:6970/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.belmult.online/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.bigbewbs.online/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.bittor.pw:1337/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.bittor.xyz/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.bittorrent.am/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.bjut.jp/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.bt-hash.com/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.bt4g.com/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.bug38.com/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.bulao.ren/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.calculate.ru:6969/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.cangku.moe/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.carpt.net/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.cinefiles.info/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.cloudit.top/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.coalition.space/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.crawfish.cf/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.cutie.dating/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.cybar.xyz/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.cyber-hub.net/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.dev-null.rocks/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.devil-torrents.pl:80/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.dler.org:6969/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.dmhy.pw/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.dnlab.net/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.dutchtracking.com/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.dutchtracking.com:80/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.dutchtracking.nl/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.dutchtracking.nl:80/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.edoardocolombo.eu:6969/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.ex.ua/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.ex.ua:80/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.expli.top/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.fastdownload.xyz/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.feb217.tk/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.feb217.tk:8443/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.filetracker.pl:8089/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.flashtorrents.org:6969/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.foreverpirates.co/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.fr.eu.org/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.gbitt.info/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.gcrenwp.top/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.gcrreen.xyz/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.ghostchu-services.top/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.grepler.com:6969/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.guguan.dpdns.org/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.guguan.us.kg/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.h3o2.me/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.hama3.net/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.hdarea.club/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.hdsky.me/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.hhanclub.top/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.home.kmzs123.cn:4443/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.imgoingto.icu/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.internetwarriors.net:1337/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.iochimari.moe/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.iperson.xyz/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.ipfsscan.io/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.ipv6tracker.ru:80/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.iriseden.eu/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.iriseden.fr/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.isbigdick.cc.cd/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.itscraftsoftware.my.id/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.jae.moe/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.jdx3.org/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.jiesen.life:8443/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.jobser.eu/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.kawaii.id/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.keepfrds.com/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.kicks-ass.net/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.kicks-ass.net:80/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.kitaujisub.site/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.kitaujisub.site/announce.php?authkey=213%7C10003%7Cj46n2q",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.kitaujisub.site/announce.php?authkey=215%7C10003%7Cj46n2q",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.kmzs123.cn/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.kmzs123.com/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.kmzs123.top/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.kuroy.me/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.kuroy.me:5944/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.leaves.red/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.leechshield.link/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.lelux.fi/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.lenition.de/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.lilithraws.cf/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.lilithraws.org/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.linvk.com/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.logirl.moe/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.loli.co.nz/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.loligirl.cn/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.m-team.cc/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.m-team.cc/announce.php",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.madassnews.net/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.madtia.cc/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.manager.itislove.cz/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.manager.v6.navy/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.maya.no.eu.org/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.mg64.net:6881/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.midnightprogrammer.net/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.mlsub.net/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.moeblog.cn/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.moeking.me/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.monikadesign.uk/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.morian.icu/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.moviesdb.top/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.moxing.party:6969/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.mrhei.tech:666/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.nanoha.org/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.nekomi.cn/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.netmap.top:8443/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.nitrix.me/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.novy.vip/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.nyaa.tk/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.onetracker.net/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.opendev.cloud/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.opentracker.se/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.opentrackr.org:1337/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.parrotlinux.org/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.parrotsec.org/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.piggo.me/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.pmman.tech/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.projectk.org/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.ptchdbits.co/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.pterclub.com/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.publictorrent.net/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.puvvadi.net/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.qingwa.pro/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.qingwapt.org/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.quix.cf/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.rainbowisland.co/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.renfei.net/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.renfei.net:8080/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.run.place/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.sakurato.art:23334/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.samcze.pl/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.shittyurl.org/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.sjtu.edu.cn/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.skynetcloud.site:8443/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.skyts.net:6969/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.sloppyta.co/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.soshifanclub.com/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.srv00.com/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.tamersunion.org/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.tfile.me/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.tiny-vps.com:6969/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.torrent.eu.org:451/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.torrentbd.net/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.torrentsnows.com/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.totheglory.im/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.trafficmgr.net/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.tvgc.win/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.tvunderground.org.ru:3218/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.uraniumhexafluori.de/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.vectahosting.eu/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.vectahosting.eu:2053/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.vectahosting.eu:8443/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.wsaoa.eu.org/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.yarr.pt/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.yemekyedim.com/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.yggleak.top/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.yoshi210.com:6969/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.yume-hatsuyuki.moe/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.zhuqiy.com/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.zhuqiy.top/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker.zhuque.in/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker01.ilovelemonhd.me/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker1.520.jp/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker1.ctix.cn/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker1.loli.co.nz/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker1.wasabii.com.tw:6969/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker1.wimix.org/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker2.ctix.cn/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker2.itzmx.com:6961/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker2.leaves.red/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker2.wasabii.com.tw:6969/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker3.ctix.cn/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker3.leaves.red/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://tracker6.lelux.fi/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://trackers.mlsub.net/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://trackers.nekosunevr.co.uk/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://trackers.ptlsp.com/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://trackers.run/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://trackme.theom.nz/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://trakx.herokuapp.com/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://trunker.ghostchu-services.top/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://ttk.pp.ua/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://ttracker.just-h.party/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://voxhost.fr/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://w.wwwww.wtf/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://wolf.parrot.run/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://wsad.run.place/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://www.peckservers.com:9000/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://www.peckservers.com:9443/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://www.wareztorrent.com/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://www.wareztorrent.com:80/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://x7x.up.railway.app/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://xtremex.herokuapp.com/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://yolo.liberbear.com/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://yolo.liberbear.com:80/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://yuki.bt.bontal.net/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://zer0day.000webhostapp.com/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
+    "Url": "https://zqzx.xyz/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  }
+]

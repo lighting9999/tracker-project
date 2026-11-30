@@ -1,0 +1,22 @@
+{
+  "generatedAt": "2026-11-30T14:14:29.901Z",
+  "total": 4381,
+  "protocols": [
+    {
+      "name": "http",
+      "count": 1958
+    },
+    {
+      "name": "https",
+      "count": 446
+    },
+    {
+      "name": "udp",
+      "count": 1963
+    },
+    {
+      "name": "ws",
+      "count": 14
+    }
+  ]
+}

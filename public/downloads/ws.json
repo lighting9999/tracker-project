@@ -1,0 +1,72 @@
+[
+  {
+    "Url": "ws://hub.bugout.link/announce",
+    "Status": "DEAD",
+    "Protocol": "ws"
+  },
+  {
+    "Url": "ws://tracker.files.fm:7072/announce",
+    "Status": "DEAD",
+    "Protocol": "ws"
+  },
+  {
+    "Url": "ws://tracker.ghostchu-services.top/announce",
+    "Status": "DEAD",
+    "Protocol": "ws"
+  },
+  {
+    "Url": "wss://qot.abiir.top/announce",
+    "Status": "DEAD",
+    "Protocol": "ws"
+  },
+  {
+    "Url": "wss://spacetradersapi-chatbox.herokuapp.com/announce",
+    "Status": "DEAD",
+    "Protocol": "ws"
+  },
+  {
+    "Url": "wss://tracker.btorrent.xyz/announce",
+    "Status": "DEAD",
+    "Protocol": "ws"
+  },
+  {
+    "Url": "wss://tracker.dnlab.net/announce",
+    "Status": "DEAD",
+    "Protocol": "ws"
+  },
+  {
+    "Url": "wss://tracker.files.fm:7073/announce",
+    "Status": "DEAD",
+    "Protocol": "ws"
+  },
+  {
+    "Url": "wss://tracker.ghostchu-services.top/announce",
+    "Status": "DEAD",
+    "Protocol": "ws"
+  },
+  {
+    "Url": "wss://tracker.magnetoo.io/announce",
+    "Status": "DEAD",
+    "Protocol": "ws"
+  },
+  {
+    "Url": "wss://tracker.novage.com.ua/announce",
+    "Status": "DEAD",
+    "Protocol": "ws"
+  },
+  {
+    "Url": "wss://tracker.openwebtorrent.com/announce",
+    "Status": "DEAD",
+    "Protocol": "ws"
+  },
+  {
+    "Url": "wss://tracker.sloppyta.co/announce",
+    "Status": "DEAD",
+    "Protocol": "ws"
+  },
+  {
+    "Url": "wss://tracker.webtorrent.dev/announce",
+    "Status": "DEAD",
+    "Protocol": "ws"
+  }
+]

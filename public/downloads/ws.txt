@@ -1,0 +1,14 @@
+ws://hub.bugout.link/announce
+ws://tracker.files.fm:7072/announce
+ws://tracker.ghostchu-services.top/announce
+wss://qot.abiir.top/announce
+wss://spacetradersapi-chatbox.herokuapp.com/announce
+wss://tracker.btorrent.xyz/announce
+wss://tracker.dnlab.net/announce
+wss://tracker.files.fm:7073/announce
+wss://tracker.ghostchu-services.top/announce
+wss://tracker.magnetoo.io/announce
+wss://tracker.novage.com.ua/announce
+wss://tracker.openwebtorrent.com/announce
+wss://tracker.sloppyta.co/announce
+wss://tracker.webtorrent.dev/announce
