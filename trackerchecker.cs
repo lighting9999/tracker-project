@@ -459,6 +459,9 @@ public static class TrackerChecker
     /// </summary>
     public static async Task<IPAddress[]> LookupIpWithHostsAsync(string host, CancellationToken ct)
     {
+        if (IPAddress.TryParse(host, out var literal))
+            return new[] { literal };
+
         if (HostsMap.TryGetValue(host, out var ipStrings))
         {
             var ips = ipStrings
