@@ -152,7 +152,7 @@ function goToPage(page) {
 function toggleTheme() {
   theme.value = theme.value === 'dark' ? 'light' : 'dark'
 }
-function scrollToTop() {
+function absoluteUrl(path) { return window.location.origin + path }\nfunction scrollToTop() {
   window.scrollTo({ top: 0, behavior: 'smooth' })
 }
 async function copyText(value) {
@@ -233,8 +233,8 @@ watch([search, statusFilter, protocolFilter, ipv6Filter, pageSize], () => {
         <div class="section-header"><h2 class="section-title">下载列表</h2></div>
         <p class="text-muted">下载后可导入支持 Tracker 列表的 BitTorrent 客户端。JSON 文件包含完整检测记录。</p>
         <div class="download-grid">
-          <article class="download-card"><div><strong>精选 Tracker</strong><p>检测结果中筛选出的推荐列表</p></div><div class="d-flex flex-wrap gap-2"><a class="btn btn-sm btn-primary" href="/trackers_best.txt" download>下载 TXT</a><button class="btn btn-sm btn-outline-secondary" @click="copyText(new URL('/trackers_best.txt', location.origin).href)">{{ copied === new URL('/trackers_best.txt', location.origin).href ? '已复制' : '复制链接' }}</button></div></article>
-          <article class="download-card"><div><strong>完整检测数据</strong><p>包含状态、协议、延迟及 IP 支持情况</p></div><div class="d-flex flex-wrap gap-2"><a class="btn btn-sm btn-primary" href="/trackers.json" download>下载 JSON</a><button class="btn btn-sm btn-outline-secondary" @click="copyText(new URL('/trackers.json', location.origin).href)">{{ copied === new URL('/trackers.json', location.origin).href ? '已复制' : '复制链接' }}</button></div></article>
+          <article class="download-card"><div><strong>精选 Tracker</strong><p>检测结果中筛选出的推荐列表</p></div><div class="d-flex flex-wrap gap-2"><a class="btn btn-sm btn-primary" href="/trackers_best.txt" download>下载 TXT</a><button class="btn btn-sm btn-outline-secondary" @click="copyText(absoluteUrl('/trackers_best.txt'))">{{ copied === new URL('/trackers_best.txt', location.origin).href ? '已复制' : '复制链接' }}</button></div></article>
+          <article class="download-card"><div><strong>完整检测数据</strong><p>包含状态、协议、延迟及 IP 支持情况</p></div><div class="d-flex flex-wrap gap-2"><a class="btn btn-sm btn-primary" href="/trackers.json" download>下载 JSON</a><button class="btn btn-sm btn-outline-secondary" @click="copyText(absoluteUrl('/trackers.json'))">{{ copied === new URL('/trackers.json', location.origin).href ? '已复制' : '复制链接' }}</button></div></article>
         </div>
       </section>
 
