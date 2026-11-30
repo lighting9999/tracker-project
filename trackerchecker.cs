@@ -1660,12 +1660,10 @@ public static class TrackerChecker
         if (InsecureSkip)
             ws.Options.RemoteCertificateValidationCallback = (_, _, _, _) => true;
 
-        HttpMessageInvoker? invoker = null;
-        if (Socks5Proxy is not null || (uri.Host.EndsWith(".i2p", StringComparison.OrdinalIgnoreCase) && UseSam))
-        {
-            var handler = CreateHandler(ipv4Only, ipv6Only);
-            invoker = new HttpMessageInvoker(handler, disposeHandler: true);
-        }
+        // Always route WebSocket handshakes through the custom handler. The default
+        // ClientWebSocket path would bypass the mandatory DoH resolver and use OS DNS.
+        using var invoker = new HttpMessageInvoker(
+            CreateHandler(ipv4Only, ipv6Only), disposeHandler: true);
 
         LogWss($"{family} {trackerUrl}");
         var sw = Stopwatch.StartNew();
@@ -1673,8 +1671,7 @@ public static class TrackerChecker
         {
             using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
             cts.CancelAfter(DefaultTimeout);
-            if (invoker is not null) await ws.ConnectAsync(uri, invoker, cts.Token);
-            else await ws.ConnectAsync(uri, cts.Token);
+            await ws.ConnectAsync(uri, invoker, cts.Token);
             sw.Stop();
             LogWss($"✓ {family} {trackerUrl} {sw.ElapsedMilliseconds}ms");
             return (true, sw.ElapsedMilliseconds, null);
@@ -1688,7 +1685,7 @@ public static class TrackerChecker
             LogWss($"✗ {family} {trackerUrl}: {ex.Message}");
             return (false, null, ex.Message);
         }
-        finally { invoker?.Dispose(); }
+        finally { }
     }
 
     public static async Task<(string Status, long? Ping, bool? V4, bool? V6)> CheckWssAsync(
