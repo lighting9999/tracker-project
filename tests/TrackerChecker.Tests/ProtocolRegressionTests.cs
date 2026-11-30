@@ -17,6 +17,24 @@ public sealed class ProtocolRegressionTests
     }
 
     [Fact]
+    public void Bencode_AnnounceResponseWithoutPeers_IsAccepted()
+    {
+        // numwant=0 trackers may omit peers entirely while still accepting
+        // the announce and returning a valid interval.
+        var response = Encoding.ASCII.GetBytes("d8:intervali180ee");
+
+        Assert.True(global::TrackerChecker.TrackerChecker.BdecodeSimple(response));
+    }
+
+    [Fact]
+    public void Bencode_InvalidCompactPeerLength_IsRejected()
+    {
+        var response = Encoding.ASCII.GetBytes("d8:intervali180e5:peers1:xe");
+
+        Assert.False(global::TrackerChecker.TrackerChecker.BdecodeSimple(response));
+    }
+
+    [Fact]
     public void Bencode_FailureReason_IsRejected()
     {
         var response = Encoding.ASCII.GetBytes(
