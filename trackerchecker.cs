@@ -41,7 +41,7 @@ public static class TrackerChecker
 
     // ---------- 全局状态 ----------
     private static readonly Regex TrackerRe = new(
-        @"(?i)(https?|udp|wss?|dns)://[^\s,]+?/announce[^\s,]*",
+        @"(?i)(https?|udp|wss?)://[^\s,]+?/announce[^\s,]*",
         RegexOptions.Compiled);
 
     private static readonly ConcurrentDictionary<string, DnsCacheEntry> DnsCache = new(StringComparer.OrdinalIgnoreCase);
@@ -344,16 +344,15 @@ public static class TrackerChecker
             return (null, "invalid url");
 
         var scheme = u.Scheme.ToLowerInvariant();
-        if (scheme is not ("http" or "https" or "udp" or "wss" or "ws" or "dns"))
+        if (scheme is not ("http" or "https" or "udp" or "wss" or "ws"))
             return (null, "unsupported scheme");
 
         var host = u.Host;
         if (string.IsNullOrEmpty(host)) return (null, "no host");
-        if (scheme == "dns") return (candidate, null);
+        if (!string.IsNullOrEmpty(u.UserInfo)) return (null, "tracker URL must not contain credentials");
 
         var normalizedPath = CollapsePathSlashes(u.AbsolutePath);
         if (!(normalizedPath.EndsWith("/announce", StringComparison.OrdinalIgnoreCase) ||
-              normalizedPath.Contains("/announce?", StringComparison.OrdinalIgnoreCase) ||
               normalizedPath.EndsWith("/announce.php", StringComparison.OrdinalIgnoreCase) ||
               normalizedPath.EndsWith("/announce.jsp", StringComparison.OrdinalIgnoreCase) ||
               normalizedPath.EndsWith("/announce.aspx", StringComparison.OrdinalIgnoreCase)))
@@ -424,11 +423,14 @@ public static class TrackerChecker
 
     public static bool GetDns(string host, out string[] addrs)
     {
-        if (DnsCache.TryGetValue(host, out var entry) && !entry.IsErr)
+        if (DnsCache.TryGetValue(host, out var entry) && !entry.IsErr &&
+            DateTime.UtcNow - entry.Ts < DnsCacheTtl)
         {
             addrs = entry.Addrs;
             return true;
         }
+        if (entry is not null)
+            DnsCache.TryRemove(host, out _);
         addrs = Array.Empty<string>();
         return false;
     }
