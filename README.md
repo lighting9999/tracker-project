@@ -133,14 +133,14 @@ Workflow file:
 
 # Website
 
-The website is a Vue 3 + Vite single-page application.
+The website is a React + TypeScript 7 + Vite static single-page application.
 
 - Frontend source: `frontend/`
 - Data source: `public/trackers.json`
 - Build output: `frontend/dist/`
 - Hosting: Cloudflare Pages via GitHub Actions
 
-The dashboard reads the generated JSON directly, normalizes the PascalCase fields emitted by TrackerChecker, and provides filtering, sorting, pagination, protocol statistics, and downloads.
+The dashboard reads the generated JSON directly, normalizes the PascalCase fields emitted by TrackerChecker, and provides filtering, sorting, pagination, protocol statistics, bilingual UI, theme switching, copy actions, and static downloads. No Workers, D1, R2, SSR, or server API are used.
 
 ---
 
