@@ -875,7 +875,7 @@ public static class TrackerChecker
             var host = context.DnsEndPoint.Host;
             var port = context.DnsEndPoint.Port;
 
-            if (host.EndsWith(".i2p", StringComparison.OrdinalIgnoreCase))
+            if (IsI2pHost(host))
             {
                 if (UseSam) return await GetSamConnectionAsync(host, port, ct);
                 if (Socks5Proxy is not null) return await Socks5ConnectAsync(Socks5Proxy, host, port, ct);
@@ -2013,10 +2013,13 @@ public static class TrackerChecker
         return result;
     }
 
+    private static bool IsI2pHost(string host) =>
+        host.TrimEnd('.').EndsWith(".i2p", StringComparison.OrdinalIgnoreCase);
+
     public static string GetProtocolFromUrl(string raw)
     {
         if (!Uri.TryCreate(raw, UriKind.Absolute, out var u)) return "unknown";
-        if (u.Host.EndsWith(".i2p", StringComparison.OrdinalIgnoreCase)) return "i2p";
+        if (IsI2pHost(u.Host)) return "i2p";
         var scheme = u.Scheme.ToLowerInvariant();
         return scheme is "ws" or "wss" ? "ws" : scheme;
     }
