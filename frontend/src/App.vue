@@ -85,14 +85,21 @@ const stats = computed(() => {
   const invalid = Number(read(meta.value, 'InvalidCount', 'invalid', 'Invalid')) || rows.filter(t => t.status === 'INVALID').length
   const aliveRows = rows.filter(t => t.status === 'ALIVE')
   const ipv6Alive = aliveRows.filter(t => t.supports_ipv6 === true).length
-  const protocols = { http: 0, https: 0, udp: 0, wss: 0, dns: 0 }
+  const protocols = { http: 0, https: 0, udp: 0, wss: 0, webrtc: 0, i2p: 0, dns: 0 }
   rows.forEach(t => {
     if (t.protocol === 'http') protocols.http++
     else if (t.protocol === 'https') protocols.https++
     else if (t.protocol === 'udp') protocols.udp++
     else if (['ws', 'wss'].includes(t.protocol)) protocols.wss++
     else if (t.protocol === 'dns') protocols.dns++
+    else if (t.protocol === 'webrtc') protocols.webrtc++
+    else if (t.protocol === 'i2p') protocols.i2p++
   })
+  const protocolMeta = read(meta.value, 'Protocols', 'protocols') ?? {}
+  for (const [key, jsonKey] of [['http', 'Http'], ['https', 'Https'], ['udp', 'Udp'], ['wss', 'Wss'], ['webrtc', 'WebRtc'], ['i2p', 'I2P'], ['dns', 'Dns']]) {
+    const value = read(protocolMeta, jsonKey, key)
+    if (value !== undefined) protocols[key] = Number(value) || 0
+  }
   const pct = (count) => total ? count / total * 100 : 0
   return {
     total, alive, dead, invalid, ipv6Alive,
@@ -225,6 +232,8 @@ watch([search, statusFilter, protocolFilter, ipv6Filter, pageSize], () => {
           <article class="proto-card"><div class="proto-name https-color">HTTPS</div><div class="proto-count">{{ stats.protocols.https }}</div><div class="proto-pct">{{ stats.httpsPct.toFixed(1) }}%</div></article>
           <article class="proto-card"><div class="proto-name udp-color">UDP</div><div class="proto-count">{{ stats.protocols.udp }}</div><div class="proto-pct">{{ stats.udpPct.toFixed(1) }}%</div></article>
           <article class="proto-card"><div class="proto-name wss-color">WS / WSS</div><div class="proto-count">{{ stats.protocols.wss }}</div><div class="proto-pct">{{ stats.wssPct.toFixed(1) }}%</div></article>
+          <article class="proto-card"><div class="proto-name webrtc-color">WebRTC</div><div class="proto-count">{{ stats.protocols.webrtc }}</div><div class="proto-pct">{{ (stats.protocols.webrtc / (stats.total || 1) * 100).toFixed(1) }}%</div></article>
+          <article class="proto-card"><div class="proto-name i2p-color">I2P</div><div class="proto-count">{{ stats.protocols.i2p }}</div><div class="proto-pct">{{ (stats.protocols.i2p / (stats.total || 1) * 100).toFixed(1) }}%</div></article>
           <article class="proto-card"><div class="proto-name dns-color">DNS</div><div class="proto-count">{{ stats.protocols.dns }}</div><div class="proto-pct">{{ stats.dnsPct.toFixed(1) }}%</div></article>
         </div>
       </section>
