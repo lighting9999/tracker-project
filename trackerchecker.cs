@@ -602,9 +602,7 @@ public static class TrackerChecker
             throw new InvalidDataException("Truncated DNS response received over DoH.");
 
         var rcode = flags & 0x000F;
-        if (rcode == 3) // NXDOMAIN is a valid negative answer, not a resolver failure.
-            return new List<IPAddress>();
-        if (rcode != 0)
+        if (rcode != 0 && rcode != 3)
             throw new IOException($"DoH resolver returned DNS RCODE={rcode}.");
 
         var qdcount = BinaryPrimitives.ReadUInt16BigEndian(response[4..]);
@@ -622,25 +620,30 @@ public static class TrackerChecker
         if (!string.Equals(questionName, expectedHost.TrimEnd('.'), StringComparison.OrdinalIgnoreCase) ||
             questionType != expectedType || questionClass != 1)
             throw new InvalidDataException("DNS response question does not match the request.");
+        if (rcode == 3)
+            return new List<IPAddress>();
 
         var ips = new List<IPAddress>();
         for (int i = 0; i < ancount; i++)
         {
-            pos = SkipDnsName(response, pos);
+            _ = ReadDnsName(response, ref pos);
             if (pos < 0 || pos + 10 > response.Length)
                 throw new InvalidDataException("Malformed DNS answer header.");
 
             var type = BinaryPrimitives.ReadUInt16BigEndian(response[pos..]);
+            var recordClass = BinaryPrimitives.ReadUInt16BigEndian(response[(pos + 2)..]);
             var rdlen = BinaryPrimitives.ReadUInt16BigEndian(response[(pos + 8)..]);
             pos += 10;
-            if (pos + rdlen > response.Length)
+            if (rdlen > response.Length - pos)
                 throw new InvalidDataException("Malformed DNS answer payload.");
 
-            if (type == 1 && rdlen == 4)
-                ips.Add(new IPAddress(response.Slice(pos, 4)));
-            else if (type == 28 && rdlen == 16)
-                ips.Add(new IPAddress(response.Slice(pos, 16)));
-
+            if (recordClass == 1)
+            {
+                if (type == 1 && expectedType == 1 && rdlen == 4)
+                    ips.Add(new IPAddress(response.Slice(pos, 4)));
+                else if (type == 28 && expectedType == 28 && rdlen == 16)
+                    ips.Add(new IPAddress(response.Slice(pos, 16)));
+            }
             pos += rdlen;
         }
 
@@ -1843,57 +1846,55 @@ public static class TrackerChecker
     // ==================================================================
     //  并发调度
     // ==================================================================
-    public static async Task PreResolveDnsAsync(List<string> trackers)
+    public static async Task PreResolveDnsAsync(List<string> trackers, CancellationToken ct)
     {
         if (trackers.Count == 0) return;
-
         LogDns($"预解析 {trackers.Count} 个 host");
-
-        using var sem = new SemaphoreSlim(200);
+        using var sem = new SemaphoreSlim(200, 200);
         var tasks = new List<Task>(trackers.Count);
-
         foreach (var rawUrl in trackers)
         {
-            await sem.WaitAsync();
-            tasks.Add(Task.Run(async () =>
-            {
-                try
-                {
-                    if (!Uri.TryCreate(rawUrl, UriKind.Absolute, out var u)) return;
-                    var host = u.Host;
-                    if (string.IsNullOrEmpty(host)) return;
-                    if (host.EndsWith(".i2p", StringComparison.OrdinalIgnoreCase))
-                    {
-                        LogDns($"{host} 是 i2p，跳过预解析");
-                        return;
-                    }
-                    if (GetDns(host, out _)) return;
-
-                    // 预解析给更宽裕的超时（30s），避免批量解析大量 host 时批量失败
-                    using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
-                    try { await CachedLookupAsync(host, cts.Token); }
-                    catch (Exception ex) { LogWarn($"预解析 {host} 失败: {ex.Message}"); }
-                }
-                finally { sem.Release(); }
-            }));
+            await sem.WaitAsync(ct);
+            tasks.Add(ResolveOneAsync(rawUrl));
         }
         await Task.WhenAll(tasks);
         LogDns($"预解析完成（{trackers.Count} 个 host）");
+
+        async Task ResolveOneAsync(string rawUrl)
+        {
+            try
+            {
+                ct.ThrowIfCancellationRequested();
+                if (!Uri.TryCreate(rawUrl, UriKind.Absolute, out var u)) return;
+                var host = u.Host;
+                if (string.IsNullOrEmpty(host) || host.EndsWith(".i2p", StringComparison.OrdinalIgnoreCase)) return;
+                if (GetDns(host, out _)) return;
+                using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                timeout.CancelAfter(TimeSpan.FromSeconds(30));
+                try { await CachedLookupAsync(host, timeout.Token); }
+                catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+                catch (OperationCanceledException) { LogWarn($"预解析 {host} 超时"); }
+                catch (Exception ex) { LogWarn($"预解析 {host} 失败: {ex.Message}"); }
+            }
+            finally { sem.Release(); }
+        }
     }
 
     public static async Task<List<CheckResult>> RunChecksAsync(
         List<string> trackers, int workers, int retries, CancellationToken ct)
     {
         if (trackers.Count == 0) return new List<CheckResult>();
+        if (workers is < 1 or > 4096) throw new ArgumentOutOfRangeException(nameof(workers));
+        if (retries is < 0 or > 10) throw new ArgumentOutOfRangeException(nameof(retries));
 
         LogBoot($"启动检查池: {trackers.Count} tracker, {workers} worker");
-
         var resultChannel = Channel.CreateUnbounded<CheckResult>(
             new UnboundedChannelOptions { SingleReader = true });
-        var taskChannel = Channel.CreateBounded<string>(new BoundedChannelOptions(workers * 2)
+        var taskChannel = Channel.CreateBounded<string>(new BoundedChannelOptions(Math.Max(1, workers * 2))
         {
             FullMode = BoundedChannelFullMode.Wait,
             SingleWriter = true,
+            SingleReader = false,
         });
 
         var workerTasks = new Task[workers];
@@ -1901,33 +1902,50 @@ public static class TrackerChecker
         {
             workerTasks[i] = Task.Run(async () =>
             {
-                await foreach (var url in taskChannel.Reader.ReadAllAsync(ct))
+                try
                 {
-                    if (ct.IsCancellationRequested) break;
-                    var res = await ValidateTrackerAsync(url, retries + 1, ct);
-                    await resultChannel.Writer.WriteAsync(res, ct);
+                    await foreach (var url in taskChannel.Reader.ReadAllAsync(ct))
+                    {
+                        ct.ThrowIfCancellationRequested();
+                        try
+                        {
+                            var result = await ValidateTrackerAsync(url, retries + 1, ct);
+                            await resultChannel.Writer.WriteAsync(result, ct);
+                        }
+                        catch (OperationCanceledException) when (ct.IsCancellationRequested) { break; }
+                        catch (Exception ex)
+                        {
+                            LogErr($"worker failed for {url}: {ex.Message}");
+                            await resultChannel.Writer.WriteAsync(
+                                new CheckResult(url, StatusDead, null, null, null), CancellationToken.None);
+                        }
+                    }
                 }
-            }, ct);
+                catch (OperationCanceledException) when (ct.IsCancellationRequested) { }
+            }, CancellationToken.None);
         }
 
-        _ = Task.Run(async () =>
+        var producerTask = Task.Run(async () =>
         {
             try
             {
                 foreach (var url in trackers)
                     await taskChannel.Writer.WriteAsync(url, ct);
             }
-            catch (OperationCanceledException) { }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested) { }
             finally { taskChannel.Writer.TryComplete(); }
-        }, ct);
+        }, CancellationToken.None);
 
-        try { await Task.WhenAll(workerTasks); }
-        catch (OperationCanceledException) { }
-        finally { resultChannel.Writer.TryComplete(); }
+        try { await Task.WhenAll(workerTasks.Append(producerTask)); }
+        finally
+        {
+            taskChannel.Writer.TryComplete();
+            resultChannel.Writer.TryComplete();
+        }
 
         var results = new List<CheckResult>();
-        await foreach (var r in resultChannel.Reader.ReadAllAsync(CancellationToken.None))
-            results.Add(r);
+        await foreach (var result in resultChannel.Reader.ReadAllAsync(CancellationToken.None))
+            results.Add(result);
         return results;
     }
 
@@ -1961,12 +1979,21 @@ public static class TrackerChecker
 
     private static async Task SaveHistoryAsync(string path, Dictionary<string, TrackerHistory> hist)
     {
-        await using var writer = new StreamWriter(path);
-        foreach (var kv in hist.OrderBy(kv => kv.Key, StringComparer.Ordinal))
+        var tempPath = path + ".tmp";
+        try
         {
-            var h = kv.Value;
-            await writer.WriteLineAsync($"{kv.Key}\t{h.Checks}\t{h.AliveChecks}\t{h.FirstSeenTs}\t{h.FirstAliveTs}\t{h.LastSeenTs}\t{h.LastAliveTs}\t{h.StreakAliveStartTs}");
+            await using (var writer = new StreamWriter(tempPath, false, new UTF8Encoding(false)))
+            {
+                foreach (var kv in hist.OrderBy(kv => kv.Key, StringComparer.Ordinal))
+                {
+                    var h = kv.Value;
+                    await writer.WriteLineAsync($"{kv.Key}\t{h.Checks}\t{h.AliveChecks}\t{h.FirstSeenTs}\t{h.FirstAliveTs}\t{h.LastSeenTs}\t{h.LastAliveTs}\t{h.StreakAliveStartTs}");
+                }
+                await writer.FlushAsync();
+            }
+            File.Move(tempPath, path, true);
         }
+        finally { if (File.Exists(tempPath)) File.Delete(tempPath); }
     }
 
     private static void UpdateHistory(
