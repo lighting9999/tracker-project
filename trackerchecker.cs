@@ -1042,7 +1042,11 @@ public static class TrackerChecker
         // Each SAM stream gets its own session and socket. Reusing one raw stream for
         // concurrent HTTP connections can interleave independent tracker traffic.
         if (!Uri.TryCreate($"tcp://{SamHost}", UriKind.Absolute, out var samUri) ||
-            string.IsNullOrWhiteSpace(samUri.Host) || !string.IsNullOrEmpty(samUri.UserInfo))
+            string.IsNullOrWhiteSpace(samUri.Host) ||
+            !string.IsNullOrEmpty(samUri.UserInfo) ||
+            !string.IsNullOrEmpty(samUri.Query) ||
+            !string.IsNullOrEmpty(samUri.Fragment) ||
+            samUri.AbsolutePath != "/")
             throw new IOException($"Invalid SAM endpoint: {SamHost}");
         var samPort = samUri.IsDefaultPort ? 7656 : samUri.Port;
         if (samPort is < 1 or > 65535)
