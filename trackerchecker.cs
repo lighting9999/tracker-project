@@ -456,6 +456,10 @@ public static class TrackerChecker
             }
         }
 
+        if (host.Equals("localhost", StringComparison.OrdinalIgnoreCase) ||
+            host.Equals("localhost.", StringComparison.OrdinalIgnoreCase))
+            return new[] { IPAddress.IPv6Loopback, IPAddress.Loopback };
+
         var (resolved, success) = await DohLookupAsync(host, ct);
         if (success)
         {
@@ -1122,16 +1126,25 @@ public static class TrackerChecker
         var builder = new UriBuilder(baseUri);
 
         var query = HttpUtility.ParseQueryString(baseUri.Query);
-        var raw = InfoHashBytes(infoHash);
-        query["info_hash"] = raw is null ? "00000000000000000000" : Encoding.Latin1.GetString(raw);
+        query.Remove("info_hash");
         query["peer_id"] = PeerIdPrefix;
         query["port"] = "6881";
         query["uploaded"] = "0";
         query["downloaded"] = "0";
-        query["left"] = "0";
+        query["left"] = "1";
         query["compact"] = compact ? "1" : "0";
         query["event"] = "started";
         builder.Query = query.ToString();
+
+        // info_hash is an arbitrary 20-byte value, not UTF-8 text. Percent-encode
+        // each raw byte directly so high-bit bytes are not expanded or corrupted.
+        var rawInfoHash = InfoHashBytes(infoHash) ?? new byte[20];
+        var encodedInfoHash = string.Concat(rawInfoHash.Select(value =>
+            "%" + value.ToString("X2", CultureInfo.InvariantCulture)));
+        var existingQuery = builder.Query.TrimStart('?');
+        builder.Query = string.IsNullOrEmpty(existingQuery)
+            ? $"info_hash={encodedInfoHash}"
+            : $"{existingQuery}&info_hash={encodedInfoHash}";
 
         var family = ipv4Only ? "v4" : ipv6Only ? "v6" : "any";
         LogHttp($"{family} GET {builder.Uri}");
@@ -1564,6 +1577,7 @@ public static class TrackerChecker
         BinaryPrimitives.WriteUInt32BigEndian(annReq.AsSpan(12), transAnnounce);
         ih.CopyTo(annReq, 16);
         Encoding.ASCII.GetBytes(PeerIdPrefix).CopyTo(annReq, 36);
+        BinaryPrimitives.WriteUInt64BigEndian(annReq.AsSpan(64), 1); // left: keep the test peer incomplete
         BinaryPrimitives.WriteUInt32BigEndian(annReq.AsSpan(80), 2);
         BinaryPrimitives.WriteUInt32BigEndian(annReq.AsSpan(84), 0);
         BinaryPrimitives.WriteUInt32BigEndian(annReq.AsSpan(88), 0);
