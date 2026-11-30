@@ -118,7 +118,8 @@ export default function App() {
     setLoading(true)
     setError('')
     try {
-      const response = await fetch('/trackers.json', { cache: 'no-store' })
+      let response = await fetch('/api/v1/trackers.json', { cache: 'no-store' })
+      if (!response.ok) response = await fetch('/trackers.json', { cache: 'no-store' })
       if (!response.ok) throw new Error(`HTTP ${response.status}`)
       const json = await response.json() as Payload | RawTracker[]
       const payload: Payload = Array.isArray(json) ? {} : json as Payload
