@@ -2,6 +2,7 @@ name: Tracker Check and Deploy
 
 on:
   push:
+  pull_request:
   schedule:
     - cron: '0 */16 * * *'
   workflow_dispatch:
@@ -182,9 +183,13 @@ jobs:
           if [ -f "robots.txt" ]; then
             cp robots.txt dist/
           fi
+          if [ -f "_headers" ]; then
+            cp _headers dist/
+          fi
 
       # ---------- 6. 部署到 Cloudflare Pages ----------
       - name: Deploy to Cloudflare Pages
+        if: github.event_name != 'pull_request'
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -193,6 +198,7 @@ jobs:
 
       # ---------- 7. 提交更新的数据文件到仓库 ----------
       - name: Commit updated files
+        if: github.event_name != 'pull_request'
         run: |
           date +'%Y%m%d%H' > date.txt
           git add public/ date.txt 2>/dev/null || true
