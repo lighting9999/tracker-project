@@ -638,15 +638,15 @@ public static class TrackerChecker
             }
             else if (recordClass == 1 && type == 1 && rdlen == 4)
             {
-                if (!addressRecords.TryGetValue(owner, out var ownerAddresses))
-                    addressRecords[owner] = ownerAddresses = new List<IPAddress>();
-                ownerAddresses.Add(new IPAddress(response.Slice(pos, 4)));
+                if (!addressRecords.TryGetValue(owner, out var ownerAddressesA))
+                    addressRecords[owner] = ownerAddressesA = new List<IPAddress>();
+                ownerAddressesA.Add(new IPAddress(response.Slice(pos, 4)));
             }
             else if (recordClass == 1 && type == 28 && rdlen == 16)
             {
-                if (!addressRecords.TryGetValue(owner, out var ownerAddresses))
-                    addressRecords[owner] = ownerAddresses = new List<IPAddress>();
-                ownerAddresses.Add(new IPAddress(response.Slice(pos, 16)));
+                if (!addressRecords.TryGetValue(owner, out var ownerAddressesAaaa))
+                    addressRecords[owner] = ownerAddressesAaaa = new List<IPAddress>();
+                ownerAddressesAaaa.Add(new IPAddress(response.Slice(pos, 16)));
             }
             pos = rdataEnd;
         }
@@ -1870,6 +1870,9 @@ public static class TrackerChecker
             await sem.WaitAsync(ct);
             tasks.Add(ResolveOneAsync(rawUrl));
         }
+
+        // Even when the global token is cancelled while queuing work, observe every
+        // resolver task already started before returning.
         await Task.WhenAll(tasks);
         LogDns($"预解析完成（{trackers.Count} 个 host）");
 
@@ -1923,7 +1926,7 @@ public static class TrackerChecker
                         try
                         {
                             var result = await ValidateTrackerAsync(url, retries + 1, ct);
-                            await resultChannel.Writer.WriteAsync(result, ct);
+                            await resultChannel.Writer.WriteAsync(result, CancellationToken.None);
                         }
                         catch (OperationCanceledException) when (ct.IsCancellationRequested) { break; }
                         catch (Exception ex)
