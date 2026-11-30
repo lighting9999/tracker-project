@@ -116,9 +116,11 @@ jobs:
       # 5. Publish the .NET application. This is a publish operation, not dotnet run.
       - name: Publish TrackerChecker for linux-x64
         run: |
+          # dotnet test restores the project without a RID, so publish must restore
+          # the linux-x64 target again instead of reusing the test restore assets.
           dotnet publish TrackerChecker.csproj -c Release -r linux-x64 --self-contained true \
             -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true \
-            -p:PublishReadyToRun=true --no-restore -o ./publish
+            -p:PublishReadyToRun=true -o ./publish
           test -s ./publish/TrackerChecker
           install -m 755 ./publish/TrackerChecker ./tracker-checker
 
