@@ -1499,25 +1499,36 @@ public static class TrackerChecker
             else
                 ips = await CachedLookupAsync(host, ct);
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-            throw;
-        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
         catch (Exception ex)
         {
             LogUdp($"✗ {trackerUrl} DNS: {ex.Message}");
             return (false, null, false, ex.Message);
         }
 
-        var addr = ips.FirstOrDefault(ip =>
-            ipv6Only ? ip.AddressFamily == AddressFamily.InterNetworkV6 :
-            ip.AddressFamily == AddressFamily.InterNetwork);
-        if (addr is null)
+        var candidates = ips.Where(ip => ipv6Only
+            ? ip.AddressFamily == AddressFamily.InterNetworkV6
+            : ip.AddressFamily == AddressFamily.InterNetwork).ToArray();
+        if (candidates.Length == 0)
         {
             LogUdp($"✗ {trackerUrl} 无合适 IP（{string.Join(",", ips.Select(i => i.ToString()))}）");
             return (false, null, false, "no suitable IP");
         }
 
+        (bool Alive, long? Ping, bool HasIpv6Peers, string? Error) last =
+            (false, null, false, "all resolved addresses failed");
+        foreach (var address in candidates)
+        {
+            ct.ThrowIfCancellationRequested();
+            last = await CheckUdpAddressAsync(trackerUrl, infoHash, address, port, ipv6Only, ct);
+            if (last.Alive) return last;
+        }
+        return last;
+    }
+
+    private static async Task<(bool Alive, long? Ping, bool HasIpv6Peers, string? Error)> CheckUdpAddressAsync(
+        string trackerUrl, string infoHash, IPAddress addr, string port, bool ipv6Only, CancellationToken ct)
+    {
         using var udp = new UdpClient(addr.AddressFamily);
         try { udp.Connect(addr, int.Parse(port)); }
         catch (Exception ex)
