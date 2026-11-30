@@ -1350,28 +1350,62 @@ public static class TrackerChecker
 
         while (pos < data.Length && data[pos] != (byte)'e')
         {
-            if (!TryReadBencodeString(data, ref pos, out var key))
-                return false;
-
-            if (pos >= data.Length) return false;
-            var valueType = data[pos];
-            if (!SkipBencodeValue(data, ref pos, 0))
+            if (!TryReadBencodeString(data, ref pos, out var key) || pos >= data.Length)
                 return false;
 
             if (key.SequenceEqual("failure reason"u8))
+            {
                 hasFailureReason = true;
-            else if (key.SequenceEqual("interval"u8) && valueType == (byte)'i')
+                if (!SkipBencodeValue(data, ref pos, 0)) return false;
+                continue;
+            }
+
+            if (key.SequenceEqual("interval"u8))
+            {
+                if (!TryReadBencodeInteger(data, ref pos, out var interval) || interval <= 0)
+                    return false;
                 hasTrackerField = true;
-            else if (key.SequenceEqual("peers"u8) &&
-                     (valueType == (byte)'l' || char.IsAsciiDigit((char)valueType)))
+                continue;
+            }
+
+            if (key.SequenceEqual("peers"u8) && char.IsAsciiDigit((char)data[pos]))
+            {
+                if (!TryReadBencodeString(data, ref pos, out var peers) || peers.Length % 6 != 0)
+                    return false;
                 hasTrackerField = true;
-            else if (key.SequenceEqual("peers6"u8) && char.IsAsciiDigit((char)valueType))
+                continue;
+            }
+
+            if (key.SequenceEqual("peers6"u8) && char.IsAsciiDigit((char)data[pos]))
+            {
+                if (!TryReadBencodeString(data, ref pos, out var peers6) || peers6.Length % 18 != 0)
+                    return false;
                 hasTrackerField = true;
+                continue;
+            }
+
+            if (!SkipBencodeValue(data, ref pos, 0))
+                return false;
         }
 
         // A failure reason is an explicit tracker rejection, never an ALIVE response.
         return !hasFailureReason && hasTrackerField &&
                pos == data.Length - 1 && data[pos] == (byte)'e';
+    }
+
+    private static bool TryReadBencodeInteger(ReadOnlySpan<byte> data, ref int pos, out long value)
+    {
+        value = 0;
+        if (pos >= data.Length || data[pos] != (byte)'i') return false;
+        var end = data[(pos + 1)..].IndexOf((byte)'e');
+        if (end < 0) return false;
+        var number = data.Slice(pos + 1, end);
+        if (number.Length == 0 ||
+            !long.TryParse(Encoding.ASCII.GetString(number), NumberStyles.AllowLeadingSign,
+                CultureInfo.InvariantCulture, out value))
+            return false;
+        pos += end + 2;
+        return true;
     }
 
     private static bool TryReadBencodeString(ReadOnlySpan<byte> data, ref int pos, out ReadOnlySpan<byte> value)
@@ -1655,6 +1689,11 @@ public static class TrackerChecker
         if (response.Length < 20)
         {
             error = "announce response too short";
+            return false;
+        }
+        if (BinaryPrimitives.ReadUInt32BigEndian(response[8..]) == 0)
+        {
+            error = "announce interval must be positive";
             return false;
         }
         if ((response.Length - 20) % 6 != 0)
