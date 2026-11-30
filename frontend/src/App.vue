@@ -159,7 +159,8 @@ function goToPage(page) {
 function toggleTheme() {
   theme.value = theme.value === 'dark' ? 'light' : 'dark'
 }
-function absoluteUrl(path) { return window.location.origin + path }\nfunction scrollToTop() {
+function absoluteUrl(path) { return window.location.origin + path }
+function scrollToTop() {
   window.scrollTo({ top: 0, behavior: 'smooth' })
 }
 async function copyText(value) {
