@@ -491,6 +491,7 @@ public static class TrackerChecker
         if (servers.Length == 0) return (Array.Empty<IPAddress>(), false);
 
         foreach (var server in servers)
+        {
             try
             {
                 LogDoh($"查询 {host} via {server}");
