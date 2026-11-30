@@ -27,7 +27,6 @@ public static class TrackerChecker
     public static readonly TimeSpan DefaultTimeout = TimeSpan.FromSeconds(10);
     public const int DefaultWorkers = 1000;
     public const int DefaultRetries = 1;
-    public const int MaxPeersCollector = 10000;
 
     // ---------- ANSI 颜色 ----------
     private const string Reset = "\u001b[0m";
@@ -85,9 +84,6 @@ public static class TrackerChecker
         };
 
     private static readonly HttpClient DohHttpClient;
-
-    private static readonly ConcurrentDictionary<string, byte> PeersCollector = new();
-    private static int _peersCollectorCnt;
 
     // 日志 channel
     private static readonly Channel<string> LogCh = Channel.CreateBounded<string>(
@@ -1244,9 +1240,7 @@ public static class TrackerChecker
 
             if (BdecodeSimple(body))
             {
-                foreach (var p in ExtractCompactPeers(body)) StorePeer(p);
                 var has6 = ResponseHasIpv6Peers(body);
-                if (has6) foreach (var p in ExtractCompact6Peers(body)) StorePeer(p);
                 LogHttp($"✓ {family} {trackerUrl} {ping}ms{(has6 ? " +v6peers" : "")}");
                 return (true, ping, has6, null);
             }
@@ -1431,44 +1425,6 @@ public static class TrackerChecker
         }
     }
 
-    private static List<string> ExtractCompactPeers(ReadOnlySpan<byte> data)
-    {
-        var result = new List<string>();
-        var idx = data.IndexOf("5:peers"u8);
-        if (idx < 0) return result;
-        var rest = data[(idx + 7)..];
-        if (!TryReadBencodeLength(rest, out var length, out var consumed)) return result;
-        if (length % 6 != 0 || length == 0 || consumed + length > rest.Length) return result;
-
-        var peerBytes = rest.Slice(consumed, length);
-        for (int j = 0; j < length; j += 6)
-        {
-            var ip = $"{peerBytes[j]}.{peerBytes[j + 1]}.{peerBytes[j + 2]}.{peerBytes[j + 3]}";
-            var port = BinaryPrimitives.ReadUInt16BigEndian(peerBytes[(j + 4)..]);
-            result.Add($"{ip}:{port}");
-        }
-        return result;
-    }
-
-    private static List<string> ExtractCompact6Peers(ReadOnlySpan<byte> data)
-    {
-        var result = new List<string>();
-        var idx = data.IndexOf("6:peers6"u8);
-        if (idx < 0) return result;
-        var rest = data[(idx + 8)..];
-        if (!TryReadBencodeLength(rest, out var length, out var consumed)) return result;
-        if (length % 18 != 0 || length == 0 || consumed + length > rest.Length) return result;
-
-        var peerBytes = rest.Slice(consumed, length);
-        for (int j = 0; j < length; j += 18)
-        {
-            var ip = new IPAddress(peerBytes.Slice(j, 16));
-            var port = BinaryPrimitives.ReadUInt16BigEndian(peerBytes[(j + 16)..]);
-            result.Add($"[{ip}]:{port}");
-        }
-        return result;
-    }
-
     private static bool ResponseHasIpv6Peers(ReadOnlySpan<byte> data)
     {
         var idx = data.IndexOf("6:peers6"u8);
@@ -1487,13 +1443,6 @@ public static class TrackerChecker
             length < 0) return false;
         consumed = colon + 1;
         return true;
-    }
-
-    private static void StorePeer(string peer)
-    {
-        if (Volatile.Read(ref _peersCollectorCnt) >= MaxPeersCollector) return;
-        if (PeersCollector.TryAdd(peer, 0))
-            Interlocked.Increment(ref _peersCollectorCnt);
     }
 
     // ==================================================================
@@ -1661,9 +1610,7 @@ public static class TrackerChecker
             return (false, ping, false, validationError);
         }
 
-        var has6 = ResponseHasIpv6Peers(respSpan);
-        if (has6) foreach (var p in ExtractCompact6Peers(respSpan)) StorePeer(p);
-        foreach (var p in ExtractCompactPeers(respSpan)) StorePeer(p);
+        const bool has6 = false; // UDP announce responses carry IPv4 compact peers only.
 
         LogUdp($"✓ {trackerUrl} {ping}ms{(has6 ? " +v6peers" : "")}");
         return (true, ping, has6, null);
@@ -1817,8 +1764,6 @@ public static class TrackerChecker
             var responseBytes = response.ToArray();
             if (!TryValidateWebSocketAnnounceResponse(responseBytes, out var responseError))
                 throw new InvalidDataException(responseError ?? "invalid WebSocket announce response");
-            StoreWebSocketPeers(responseBytes);
-
             sw.Stop();
             LogWss($"✓ {family} {trackerUrl} announce {sw.ElapsedMilliseconds}ms");
             return (true, sw.ElapsedMilliseconds, null);
@@ -1881,33 +1826,6 @@ public static class TrackerChecker
         {
             error = $"invalid WebSocket tracker JSON: {ex.Message}";
             return false;
-        }
-    }
-
-    private static void StoreWebSocketPeers(byte[] payload)
-    {
-        using var document = JsonDocument.Parse(payload);
-        var root = document.RootElement;
-        foreach (var key in new[] { "peers", "peers6" })
-        {
-            if (!root.TryGetProperty(key, out var peers) || peers.ValueKind != JsonValueKind.Array)
-                continue;
-            foreach (var peer in peers.EnumerateArray())
-            {
-                if (peer.ValueKind != JsonValueKind.Object ||
-                    !peer.TryGetProperty("ip", out var ipElement) ||
-                    ipElement.ValueKind != JsonValueKind.String ||
-                    !peer.TryGetProperty("port", out var portElement) ||
-                    !portElement.TryGetInt32(out var port) || port is < 1 or > 65535)
-                    continue;
-
-                var host = ipElement.GetString();
-                if (string.IsNullOrWhiteSpace(host)) continue;
-                if (IPAddress.TryParse(host, out var address))
-                    StorePeer(address.AddressFamily == AddressFamily.InterNetworkV6
-                        ? $"[{address}]:{port}"
-                        : $"{address}:{port}");
-            }
         }
     }
 
