@@ -30,6 +30,18 @@ jobs:
       - name: Install dependencies
         working-directory: frontend
         run: npm install --no-audit --no-fund
+      - name: Commit refreshed dependency lockfile
+        if: github.event_name == 'push'
+        run: |
+          git config user.email "actions@github.com"
+          git config user.name "GitHub Actions"
+          git add frontend/package-lock.json
+          if git diff --cached --quiet; then
+            echo "Dependency lockfile is current."
+            exit 0
+          fi
+          git commit -m "Refresh React dependency lockfile [skip ci]"
+          git push origin HEAD:${{ github.ref_name }}
       - name: Type-check and build
         working-directory: frontend
         run: npm run build
