@@ -1918,6 +1918,9 @@ public static class TrackerChecker
     // ==================================================================
     public static async Task<CheckResult> ValidateTrackerAsync(string trackerUrl, int maxAttempts, CancellationToken ct)
     {
+        if (maxAttempts is < 1 or > 11)
+            throw new ArgumentOutOfRangeException(nameof(maxAttempts), "范围必须为 1..11");
+
         CheckResult last = new(trackerUrl, StatusInvalid, null, null, null);
         for (int attempt = 0; attempt < maxAttempts; attempt++)
         {
