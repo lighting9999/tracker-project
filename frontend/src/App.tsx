@@ -191,7 +191,12 @@ export default function App() {
 
   useEffect(() => { setPage(1) }, [query, status, protocol, ipv6, pageSize])
 
-  const toggleLanguage = () => {\n    const next: Language = language === 'zh' ? 'en' : 'zh'\n    window.history.replaceState(null, '', next === 'en' ? '/en' : '/')\n    setLanguage(next)\n  }\n  const toggleSort = (key: SortKey) => {
+  const toggleLanguage = () => {
+    const next: Language = language === 'zh' ? 'en' : 'zh'
+    window.history.replaceState(null, '', next === 'en' ? '/en' : '/')
+    setLanguage(next)
+  }
+  const toggleSort = (key: SortKey) => {
     if (sort === key) setAscending(value => !value)
     else { setSort(key); setAscending(true) }
   }
