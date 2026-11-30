@@ -1427,22 +1427,19 @@ public static class TrackerChecker
 
     private static bool ResponseHasIpv6Peers(ReadOnlySpan<byte> data)
     {
-        var idx = data.IndexOf("6:peers6"u8);
-        if (idx < 0) return false;
-        var rest = data[(idx + 8)..];
-        if (!TryReadBencodeLength(rest, out var length, out var consumed)) return false;
-        return length % 18 == 0 && length > 0 && consumed + length <= rest.Length;
-    }
-
-    private static bool TryReadBencodeLength(ReadOnlySpan<byte> span, out int length, out int consumed)
-    {
-        length = 0; consumed = 0;
-        var colon = span.IndexOf((byte)':');
-        if (colon <= 0) return false;
-        if (!int.TryParse(Encoding.ASCII.GetString(span[..colon]), NumberStyles.None, CultureInfo.InvariantCulture, out length) ||
-            length < 0) return false;
-        consumed = colon + 1;
-        return true;
+        if (data.Length < 2 || data[0] != (byte)'d') return false;
+        var pos = 1;
+        while (pos < data.Length && data[pos] != (byte)'e')
+        {
+            if (!TryReadBencodeString(data, ref pos, out var key)) return false;
+            if (key.SequenceEqual("peers6"u8))
+            {
+                if (!TryReadBencodeString(data, ref pos, out var peers6)) return false;
+                return peers6.Length > 0 && peers6.Length % 18 == 0;
+            }
+            if (!SkipBencodeValue(data, ref pos, 0)) return false;
+        }
+        return false;
     }
 
     // ==================================================================
