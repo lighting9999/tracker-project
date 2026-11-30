@@ -619,3 +619,15 @@ footer a { color: inherit; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+.ipv6-summary {
+  border: 1px solid rgba(148, 163, 184, .18);
+  border-radius: 1rem;
+  padding: 1.25rem;
+  background: rgba(255, 255, 255, .035);
+}
+.ipv6-summary strong { font-size: 1.5rem; }
+[data-bs-theme="light"] .ipv6-summary {
+  background: rgba(255, 255, 255, .85);
+  border-color: rgba(15, 23, 42, .08);
+}
