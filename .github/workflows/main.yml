@@ -12,7 +12,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: tracker-pipeline-\${{ github.ref }}
+  group: tracker-pipeline-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -77,7 +77,7 @@ jobs:
           while IFS= read -r url; do
             [[ -z "$url" || "$url" =~ ^# ]] && continue
             count=$((count + 1))
-            file="webtracker/sources/source_\${count}.txt"
+            file="webtracker/sources/source_${count}.txt"
             echo "Downloading $url"
             curl -fsSL --retry 2 --connect-timeout 10 --max-time 30 "$url" -o "$file" || {
               echo "WARN: source unavailable: $url"
@@ -150,9 +150,9 @@ jobs:
         if: github.event_name != 'pull_request' && (github.event_name != 'push' || github.ref == 'refs/heads/master')
         uses: cloudflare/wrangler-action@v3
         with:
-          apiToken: \${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: \${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages deploy dist/ --project-name=\${{ secrets.CF_PAGES_PROJECT_NAME }} --branch=master
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy dist/ --project-name=${{ secrets.CF_PAGES_PROJECT_NAME }} --branch=master
       - name: Commit refreshed data
         if: github.event_name != 'pull_request' && (github.event_name != 'push' || github.ref == 'refs/heads/master')
         run: |
