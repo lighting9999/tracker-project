@@ -514,11 +514,15 @@ public static class TrackerChecker
             results.AddRange(taskA.Result);
         else if (taskA.Exception is { } aError)
             lastError = aError.GetBaseException();
+        else if (taskA.IsCanceled)
+            lastError = new OperationCanceledException("DoH A query was canceled unexpectedly.");
 
         if (taskAaaa.Status == TaskStatus.RanToCompletion)
             results.AddRange(taskAaaa.Result);
         else if (taskAaaa.Exception is { } aaaaError)
             lastError ??= aaaaError.GetBaseException();
+        else if (taskAaaa.IsCanceled)
+            lastError ??= new OperationCanceledException("DoH AAAA query was canceled unexpectedly.");
 
         if (results.Count == 0 && lastError is not null)
             throw lastError;
@@ -541,8 +545,21 @@ public static class TrackerChecker
         resp.EnsureSuccessStatusCode();
         if (!string.Equals(resp.Content.Headers.ContentType?.MediaType, "application/dns-message", StringComparison.OrdinalIgnoreCase))
             throw new InvalidDataException($"Unexpected DoH content type: {resp.Content.Headers.ContentType}");
-        var bytes = await resp.Content.ReadAsByteArrayAsync(ct);
-        return ParseDnsResponse(bytes, expectedId, expectedHost, expectedType);
+        if (resp.Content.Headers.ContentLength is > 65535)
+            throw new InvalidDataException("DoH DNS response exceeded the 65535-byte DNS message limit.");
+
+        await using var responseStream = await resp.Content.ReadAsStreamAsync(ct);
+        using var bufferStream = new MemoryStream();
+        var buffer = new byte[4096];
+        while (true)
+        {
+            var read = await responseStream.ReadAsync(buffer, ct);
+            if (read == 0) break;
+            if (bufferStream.Length + read > 65535)
+                throw new InvalidDataException("DoH DNS response exceeded the 65535-byte DNS message limit.");
+            bufferStream.Write(buffer, 0, read);
+        }
+        return ParseDnsResponse(bufferStream.ToArray(), expectedId, expectedHost, expectedType);
     }
 
     // ---------- DNS wire format ----------
@@ -641,18 +658,22 @@ public static class TrackerChecker
             {
                 var cnamePos = pos;
                 var cname = ReadDnsName(response, ref cnamePos);
-                if (cnamePos < 0 || cnamePos > rdataEnd)
+                if (cnamePos < 0 || cnamePos != rdataEnd)
                     throw new InvalidDataException("Malformed DNS CNAME record.");
                 aliases[owner] = cname;
             }
-            else if (recordClass == 1 && type == 1 && rdlen == 4)
+            else if (recordClass == 1 && type == 1)
             {
+                if (rdlen != 4)
+                    throw new InvalidDataException("Malformed DNS A record length.");
                 if (!addressRecords.TryGetValue(owner, out var ownerAddressesA))
                     addressRecords[owner] = ownerAddressesA = new List<IPAddress>();
                 ownerAddressesA.Add(new IPAddress(response.Slice(pos, 4)));
             }
-            else if (recordClass == 1 && type == 28 && rdlen == 16)
+            else if (recordClass == 1 && type == 28)
             {
+                if (rdlen != 16)
+                    throw new InvalidDataException("Malformed DNS AAAA record length.");
                 if (!addressRecords.TryGetValue(owner, out var ownerAddressesAaaa))
                     addressRecords[owner] = ownerAddressesAaaa = new List<IPAddress>();
                 ownerAddressesAaaa.Add(new IPAddress(response.Slice(pos, 16)));
@@ -674,34 +695,13 @@ public static class TrackerChecker
         return ips;
     }
 
-    private static int SkipDnsName(ReadOnlySpan<byte> data, int pos)
-    {
-        var cursor = pos;
-        var jumps = 0;
-        while (cursor < data.Length)
-        {
-            var len = data[cursor];
-            if (len == 0) return cursor + 1;
-            if ((len & 0xC0) == 0xC0)
-            {
-                if (cursor + 1 >= data.Length) return -1;
-                var pointer = ((len & 0x3F) << 8) | data[cursor + 1];
-                if (pointer >= data.Length || ++jumps > 16) return -1;
-                return cursor + 2;
-            }
-            if ((len & 0xC0) != 0 || len > 63 || cursor + 1 + len > data.Length)
-                return -1;
-            cursor += 1 + len;
-        }
-        return -1;
-    }
-
     private static string ReadDnsName(ReadOnlySpan<byte> data, ref int pos)
     {
         var labels = new List<string>();
         var cursor = pos;
         var resume = -1;
         var jumps = 0;
+        var wireLength = 1;
         while (cursor < data.Length)
         {
             var len = data[cursor];
@@ -721,6 +721,8 @@ public static class TrackerChecker
             }
             if ((len & 0xC0) != 0 || len > 63 || cursor + 1 + len > data.Length)
             { pos = -1; return string.Empty; }
+            wireLength += 1 + len;
+            if (wireLength > 255) { pos = -1; return string.Empty; }
             labels.Add(Encoding.ASCII.GetString(data.Slice(cursor + 1, len)));
             cursor += 1 + len;
         }
@@ -1147,6 +1149,7 @@ public static class TrackerChecker
         query["downloaded"] = "0";
         query["left"] = "1";
         query["compact"] = compact ? "1" : "0";
+        query["numwant"] = "0";
         query["event"] = "started";
         builder.Query = query.ToString();
 
@@ -1566,7 +1569,7 @@ public static class TrackerChecker
         BinaryPrimitives.WriteUInt32BigEndian(annReq.AsSpan(80), 2);
         BinaryPrimitives.WriteUInt32BigEndian(annReq.AsSpan(84), 0);
         BinaryPrimitives.WriteUInt32BigEndian(annReq.AsSpan(88), 0);
-        BinaryPrimitives.WriteUInt32BigEndian(annReq.AsSpan(92), uint.MaxValue);
+        BinaryPrimitives.WriteUInt32BigEndian(annReq.AsSpan(92), 0);
         BinaryPrimitives.WriteUInt16BigEndian(annReq.AsSpan(96), 6881);
 
         try { await udp.SendAsync(annReq, ct); }
