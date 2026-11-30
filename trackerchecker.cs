@@ -89,11 +89,12 @@ public static class TrackerChecker
     private static readonly Channel<string> LogCh = Channel.CreateBounded<string>(
         new BoundedChannelOptions(100_000)
         {
-            FullMode = BoundedChannelFullMode.DropOldest,
+            FullMode = BoundedChannelFullMode.Wait,
             SingleReader = true,
         });
     private static Task? _logTask;
     private static readonly object LogLock = new();
+    private static long _droppedLogCount;
 
     private static readonly JsonSerializerOptions JsonOpts = new()
     {
@@ -241,7 +242,11 @@ public static class TrackerChecker
         }
     }
 
-    private static void Emit(string raw) => LogCh.Writer.TryWrite(raw + "\n");
+    private static void Emit(string raw)
+    {
+        if (!LogCh.Writer.TryWrite(raw + "\n"))
+            Interlocked.Increment(ref _droppedLogCount);
+    }
 
     private static void LogTag(string color, string tag, string msg)
         => Emit($"{color}[{tag}]{Reset} {msg}");
@@ -285,6 +290,9 @@ public static class TrackerChecker
         EnsureLogTask();
         LogCh.Writer.TryComplete();
         if (_logTask is not null) await _logTask;
+        var dropped = Interlocked.Read(ref _droppedLogCount);
+        if (dropped > 0)
+            Console.Error.WriteLine($"[WARN] dropped {dropped} log lines because the bounded log queue was full.");
     }
 
     // ==================================================================
