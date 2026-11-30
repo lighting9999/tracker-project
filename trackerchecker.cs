@@ -486,10 +486,12 @@ public static class TrackerChecker
 
         foreach (var server in servers)
         {
+            using var serverCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            serverCts.CancelAfter(TimeSpan.FromSeconds(2));
             try
             {
                 LogDoh($"查询 {host} via {server}");
-                var ips = await DohQueryAsync(server, host, ct);
+                var ips = await DohQueryAsync(server, host, serverCts.Token, ct);
                 return (ips, true);
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
@@ -501,7 +503,8 @@ public static class TrackerChecker
         return (Array.Empty<IPAddress>(), false);
     }
 
-    private static async Task<IPAddress[]> DohQueryAsync(string server, string host, CancellationToken ct)
+    private static async Task<IPAddress[]> DohQueryAsync(
+        string server, string host, CancellationToken ct, CancellationToken globalCt)
     {
         var id = (ushort)Random.Shared.Next(0, 1 << 16);
         var qa = BuildDnsQuery(host, 1, id);
@@ -513,8 +516,8 @@ public static class TrackerChecker
         try { await Task.WhenAll(taskA, taskAaaa); }
         catch { /* Inspect both results below; one address family may still succeed. */ }
 
-        if (ct.IsCancellationRequested)
-            throw new OperationCanceledException(ct);
+        if (globalCt.IsCancellationRequested)
+            throw new OperationCanceledException(globalCt);
 
         var results = new List<IPAddress>();
         Exception? lastError = null;
