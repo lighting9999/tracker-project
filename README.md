@@ -163,6 +163,20 @@ tracker-project/
 
 ---
 
+# DNS Resolution
+
+TrackerChecker resolves tracker hostnames through HTTPS-only DNS-over-HTTPS (DoH).
+
+Default resolver order:
+
+1. Cloudflare — `https://cloudflare-dns.com/dns-query`
+2. Google Public DNS — `https://dns.google/dns-query`
+3. DNS.SB — `https://doh.dns.sb/dns-query`
+
+The client uses pinned bootstrap IP addresses for these resolver hostnames, validates TLS certificates by default, and queries both A and AAAA records. The local hosts file is checked first. If every DoH resolver fails, hostname resolution fails closed: the application does not fall back to UDP/53 or the operating-system DNS resolver.
+
+The `-dns` and `-doh` switches have been removed because DoH is now mandatory. Use `-doh-servers` to override the HTTPS endpoint order. Custom endpoint hostnames require a pinned bootstrap mapping in `DohBootstrapAddresses`; no system-DNS bootstrap is performed.
+
 # Technical Notes
 
 The project focuses on:
