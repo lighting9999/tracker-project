@@ -1764,15 +1764,15 @@ public static class TrackerChecker
 
         var family = ipv4Only ? "v4" : ipv6Only ? "v6" : "any";
         var uri = new Uri(trackerUrl);
-        using var ws = new ClientWebSocket();
-        ws.Options.SetRequestHeader("User-Agent", "WebTorrent/1.0");
-        if (InsecureSkip)
-            ws.Options.RemoteCertificateValidationCallback = (_, _, _, _) => true;
 
         // Always route WebSocket handshakes through the custom handler. The default
         // ClientWebSocket path would bypass the mandatory DoH resolver and use OS DNS.
         using var invoker = new HttpMessageInvoker(
             CreateHandler(ipv4Only, ipv6Only), disposeHandler: true);
+        using var ws = new ClientWebSocket();
+        ws.Options.SetRequestHeader("User-Agent", "WebTorrent/1.0");
+        if (InsecureSkip)
+            ws.Options.RemoteCertificateValidationCallback = (_, _, _, _) => true;
 
         LogWss($"{family} {trackerUrl}");
         var sw = Stopwatch.StartNew();
@@ -1842,6 +1842,14 @@ public static class TrackerChecker
             if (root.ValueKind != JsonValueKind.Object)
             {
                 error = "WebSocket announce response must be a JSON object";
+                return false;
+            }
+
+            if (root.TryGetProperty("action", out var action) &&
+                action.ValueKind == JsonValueKind.String &&
+                !string.Equals(action.GetString(), "announce", StringComparison.OrdinalIgnoreCase))
+            {
+                error = $"unexpected WebSocket tracker action: {action.GetString()}";
                 return false;
             }
 
