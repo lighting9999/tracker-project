@@ -100,6 +100,7 @@ public static class Program
         var ct = cts.Token;
 
         var timedOut = false;
+        var runFailed = false;
         Console.WriteLine($"{Magenta}[DNS]{Reset} 开始预解析 DNS...");
         try
         {
@@ -111,6 +112,11 @@ public static class Program
         {
             timedOut = true;
             Console.WriteLine($"{Yellow}[WARN]{Reset} DNS 预解析达到全局时间限制；将使用已缓存地址继续检查...");
+        }
+        catch (Exception ex)
+        {
+            runFailed = true;
+            Console.Error.WriteLine($"{Red}[DNS]{Reset} 预解析阶段异常: {ex.Message}");
         }
         Console.WriteLine($"{Magenta}[DNS]{Reset} 预解析完成，开始检查...");
 
@@ -134,6 +140,13 @@ public static class Program
             httpResults = new List<TrackerChecker.CheckResult>();
             udpResults = new List<TrackerChecker.CheckResult>();
         }
+        catch (Exception ex)
+        {
+            runFailed = true;
+            Console.Error.WriteLine($"{Red}[CHECK]{Reset} 检查阶段异常: {ex.Message}");
+            httpResults = new List<TrackerChecker.CheckResult>();
+            udpResults = new List<TrackerChecker.CheckResult>();
+        }
 
         if (ct.IsCancellationRequested) timedOut = true;
         try
@@ -153,7 +166,7 @@ public static class Program
         var invalid = httpResults.Concat(udpResults).Count(r => r.Status == "INVALID");
         var completed = httpResults.Count + udpResults.Count;
         Console.WriteLine($"{Green}[DONE]{Reset} ALIVE={alive} DEAD={dead} INVALID={invalid} CHECKED={completed} SKIPPED={Math.Max(0, allTrackers.Count - completed)} (total={allTrackers.Count})");
-        return timedOut ? 1 : 0;
+        return timedOut || runFailed ? 1 : 0;
     }
 
     /// <summary>
@@ -169,7 +182,7 @@ public static class Program
     {
         var raw = value.Trim();
 
-        // 去掉 socks5:// / socks5h:// / socks4:// / socks4a:// / http:// 等前缀
+        // 去掉 socks5:// / socks5h:// 前缀
         var schemeEnd = raw.IndexOf("://", StringComparison.Ordinal);
         if (schemeEnd > 0)
         {
