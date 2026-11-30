@@ -1754,7 +1754,7 @@ public static class TrackerChecker
     //  WSS 检查
     // ==================================================================
     private static async Task<(bool Alive, long? Ping, string? Error)> CheckWssWithFamilyAsync(
-        string trackerUrl, bool ipv4Only, bool ipv6Only, CancellationToken ct)
+        string trackerUrl, string infoHash, bool ipv4Only, bool ipv6Only, CancellationToken ct)
     {
         if (RateLimiter is not null)
         {
@@ -1765,8 +1765,7 @@ public static class TrackerChecker
         var family = ipv4Only ? "v4" : ipv6Only ? "v6" : "any";
         var uri = new Uri(trackerUrl);
         using var ws = new ClientWebSocket();
-        ws.Options.SetRequestHeader("User-Agent", "qBittorrent/4.6.0");
-        ws.Options.AddSubProtocol("binary");
+        ws.Options.SetRequestHeader("User-Agent", "WebTorrent/1.0");
         if (InsecureSkip)
             ws.Options.RemoteCertificateValidationCallback = (_, _, _, _) => true;
 
@@ -1782,8 +1781,44 @@ public static class TrackerChecker
             using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
             cts.CancelAfter(DefaultTimeout);
             await ws.ConnectAsync(uri, invoker, cts.Token);
+
+            var announce = new
+            {
+                action = "announce",
+                info_hash = infoHash,
+                peer_id = PeerIdPrefix,
+                port = 6881,
+                uploaded = 0L,
+                downloaded = 0L,
+                left = 1L,
+                numwant = 0,
+                @event = "started",
+            };
+            var request = JsonSerializer.SerializeToUtf8Bytes(announce);
+            await ws.SendAsync(new ArraySegment<byte>(request), WebSocketMessageType.Text, true, cts.Token);
+
+            using var response = new MemoryStream();
+            var buffer = new byte[8192];
+            while (true)
+            {
+                var received = await ws.ReceiveAsync(new ArraySegment<byte>(buffer), cts.Token);
+                if (received.MessageType == WebSocketMessageType.Close)
+                    throw new IOException("tracker closed WebSocket before announce response");
+                if (received.MessageType != WebSocketMessageType.Text)
+                    throw new InvalidDataException("WebSocket tracker response must be a text JSON message");
+                if (response.Length + received.Count > 64 * 1024)
+                    throw new InvalidDataException("WebSocket tracker response exceeded 64 KiB");
+                response.Write(buffer, 0, received.Count);
+                if (received.EndOfMessage) break;
+            }
+
+            var responseBytes = response.ToArray();
+            if (!TryValidateWebSocketAnnounceResponse(responseBytes, out var responseError))
+                throw new InvalidDataException(responseError ?? "invalid WebSocket announce response");
+            StoreWebSocketPeers(responseBytes);
+
             sw.Stop();
-            LogWss($"✓ {family} {trackerUrl} {sw.ElapsedMilliseconds}ms");
+            LogWss($"✓ {family} {trackerUrl} announce {sw.ElapsedMilliseconds}ms");
             return (true, sw.ElapsedMilliseconds, null);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
@@ -1797,14 +1832,83 @@ public static class TrackerChecker
         }
     }
 
-    public static async Task<(string Status, long? Ping, bool? V4, bool? V6)> CheckWssAsync(
-        string trackerUrl, CancellationToken ct)
+    internal static bool TryValidateWebSocketAnnounceResponse(byte[] payload, out string? error)
     {
-        var (alive4, ping4, _) = await CheckWssWithFamilyAsync(trackerUrl, true, false, ct);
+        error = null;
+        try
+        {
+            using var document = JsonDocument.Parse(payload);
+            var root = document.RootElement;
+            if (root.ValueKind != JsonValueKind.Object)
+            {
+                error = "WebSocket announce response must be a JSON object";
+                return false;
+            }
+
+            if (root.TryGetProperty("failure reason", out var failure) ||
+                root.TryGetProperty("failure_reason", out failure) ||
+                root.TryGetProperty("error", out failure))
+            {
+                error = $"tracker error: {failure}";
+                return false;
+            }
+
+            var hasInterval = root.TryGetProperty("interval", out var interval) &&
+                              interval.ValueKind == JsonValueKind.Number &&
+                              interval.TryGetInt32(out var seconds) && seconds > 0;
+            var hasPeers = root.TryGetProperty("peers", out var peers) &&
+                           peers.ValueKind is JsonValueKind.Array or JsonValueKind.String;
+            var hasPeers6 = root.TryGetProperty("peers6", out var peers6) &&
+                            peers6.ValueKind is JsonValueKind.Array or JsonValueKind.String;
+            if (!hasInterval && !hasPeers && !hasPeers6)
+            {
+                error = "WebSocket JSON does not contain interval or peer data";
+                return false;
+            }
+            return true;
+        }
+        catch (JsonException ex)
+        {
+            error = $"invalid WebSocket tracker JSON: {ex.Message}";
+            return false;
+        }
+    }
+
+    private static void StoreWebSocketPeers(byte[] payload)
+    {
+        using var document = JsonDocument.Parse(payload);
+        var root = document.RootElement;
+        foreach (var key in new[] { "peers", "peers6" })
+        {
+            if (!root.TryGetProperty(key, out var peers) || peers.ValueKind != JsonValueKind.Array)
+                continue;
+            foreach (var peer in peers.EnumerateArray())
+            {
+                if (peer.ValueKind != JsonValueKind.Object ||
+                    !peer.TryGetProperty("ip", out var ipElement) ||
+                    ipElement.ValueKind != JsonValueKind.String ||
+                    !peer.TryGetProperty("port", out var portElement) ||
+                    !portElement.TryGetInt32(out var port) || port is < 1 or > 65535)
+                    continue;
+
+                var host = ipElement.GetString();
+                if (string.IsNullOrWhiteSpace(host)) continue;
+                if (IPAddress.TryParse(host, out var address))
+                    StorePeer(address.AddressFamily == AddressFamily.InterNetworkV6
+                        ? $"[{address}]:{port}"
+                        : $"{address}:{port}");
+            }
+        }
+    }
+
+    public static async Task<(string Status, long? Ping, bool? V4, bool? V6)> CheckWssAsync(
+        string trackerUrl, string infoHash, CancellationToken ct)
+    {
+        var (alive4, ping4, _) = await CheckWssWithFamilyAsync(trackerUrl, infoHash, true, false, ct);
         var has4 = alive4;
         long? bestPing = has4 ? ping4 : null;
 
-        var (alive6, ping6, _) = await CheckWssWithFamilyAsync(trackerUrl, false, true, ct);
+        var (alive6, ping6, _) = await CheckWssWithFamilyAsync(trackerUrl, infoHash, false, true, ct);
         var has6 = alive6;
         if (has6 && (bestPing is null || ping6 < bestPing)) bestPing = ping6;
 
@@ -1848,7 +1952,7 @@ public static class TrackerChecker
                         (status, ping, v4, v6) = await CheckUdpAsync(trackerUrl, infoHash, ct);
                         break;
                     case "ws" or "wss":
-                        (status, ping, v4, v6) = await CheckWssAsync(trackerUrl, ct);
+                        (status, ping, v4, v6) = await CheckWssAsync(trackerUrl, infoHash, ct);
                         break;
                     default:
                         status = StatusInvalid;
