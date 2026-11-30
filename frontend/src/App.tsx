@@ -26,6 +26,7 @@ type Payload = {
 }
 type Language = 'zh' | 'en'
 type SortKey = 'url' | 'status' | 'protocol' | 'ping'
+type ExportFormat = 'txt' | 'json' | 'best'
 
 const copy = {
   zh: {
@@ -105,6 +106,8 @@ export default function App() {
   const [sort, setSort] = useState<SortKey>('url')
   const [ascending, setAscending] = useState(true)
   const [copied, setCopied] = useState('')
+  const [exportProtocols, setExportProtocols] = useState<string[]>(['all'])
+  const [exportFormat, setExportFormat] = useState<ExportFormat>('txt')
 
   const t = copy[language]
 
@@ -188,6 +191,9 @@ export default function App() {
   const pages = Math.max(1, Math.ceil(sorted.length / pageSize))
   const visible = sorted.slice((page - 1) * pageSize, page * pageSize)
   const protocolRows = Object.entries(stats.protocols).sort((a, b) => b[1] - a[1]).slice(0, 7)
+  const exportProtocolOptions = Object.keys(stats.protocols).sort()
+  const exportSelectionIsAll = exportProtocols.includes('all')
+  const exportRows = exportSelectionIsAll ? rows : rows.filter(row => exportProtocols.includes(row.protocol))
   const protocolMax = Math.max(1, ...protocolRows.map(([, value]) => value))
 
   useEffect(() => { setPage(1) }, [query, status, protocol, ipv6, pageSize])
@@ -201,6 +207,37 @@ export default function App() {
     if (sort === key) setAscending(value => !value)
     else { setSort(key); setAscending(true) }
   }
+
+  const toggleExportProtocol = (value: string, checked: boolean) => {
+    if (value === 'all') { setExportProtocols(checked ? ['all'] : []); return }
+    setExportProtocols(current => {
+      const next = current.filter(item => item !== 'all')
+      const updated = checked ? [...next, value] : next.filter(item => item !== value)
+      return exportProtocolOptions.length > 0 && exportProtocolOptions.every(item => updated.includes(item)) ? ['all'] : updated
+    })
+  }
+  const downloadExport = (kind: ExportFormat) => {
+    if (exportProtocols.length === 0) return
+    const selected = exportSelectionIsAll ? rows : rows.filter(row => exportProtocols.includes(row.protocol))
+    const best = selected.filter(row => row.status === 'ALIVE').sort((a, b) => (a.ping ?? Number.MAX_SAFE_INTEGER) - (b.ping ?? Number.MAX_SAFE_INTEGER))
+    if (exportSelectionIsAll || exportProtocols.length === 1) {
+      const key = exportSelectionIsAll ? 'all' : exportProtocols[0]
+      const filename = kind === 'best' ? (key === 'all' ? 'best.txt' : key + '-best.txt') : key + '.' + kind
+      const anchor = document.createElement('a')
+      anchor.href = '/downloads/' + filename
+      anchor.download = filename
+      document.body.appendChild(anchor); anchor.click(); anchor.remove()
+      return
+    }
+    const content = kind === 'json' ? JSON.stringify(selected, null, 2) : (kind === 'best' ? best : selected).map(row => row.url).join('\n') + '\n'
+    const mime = kind === 'json' ? 'application/json;charset=utf-8' : 'text/plain;charset=utf-8'
+    const blobUrl = URL.createObjectURL(new Blob([content], { type: mime }))
+    const anchor = document.createElement('a')
+    anchor.href = blobUrl
+    anchor.download = 'trackers-' + [...exportProtocols].sort().join('-') + (kind === 'json' ? '.json' : '.txt')
+    document.body.appendChild(anchor); anchor.click(); anchor.remove(); URL.revokeObjectURL(blobUrl)
+  }
+
   const copyText = async (value: string) => {
     try {
       await navigator.clipboard.writeText(value)
@@ -265,8 +302,22 @@ export default function App() {
           </div>
         </section>
 
+
+        <section className="export-section" id="export">
+          <div className="section-heading"><div><span className="section-kicker">02 / EXPORT CENTER</span><h2>{language === 'zh' ? '导出中心' : 'Export center'}</h2></div><span className="section-note">{language === 'zh' ? '静态文件 · 无需 API' : 'Static files · no API'}</span></div>
+          <div className="export-panel">
+            <div className="export-intro"><div><strong>{language === 'zh' ? '选择协议' : 'Select protocols'}</strong><p>{language === 'zh' ? '支持全部协议、任意单协议或多协议组合。' : 'Choose all, any single protocol, or a combination.'}</p></div><span className="export-count">{formatNumber(exportRows.length)} {language === 'zh' ? '条记录' : 'records'}</span></div>
+            <div className="export-protocols">
+              <label className="export-option"><input type="checkbox" checked={exportSelectionIsAll} onChange={event => toggleExportProtocol('all', event.target.checked)} /><span>{language === 'zh' ? '全部协议' : 'All protocols'}</span><small>{formatNumber(rows.length)}</small></label>
+              {exportProtocolOptions.map(name => <label className="export-option" key={name}><input type="checkbox" checked={exportSelectionIsAll || exportProtocols.includes(name)} onChange={event => toggleExportProtocol(name, event.target.checked)} /><span>{protocolName(name)}</span><small>{formatNumber(stats.protocols[name] ?? 0)}</small></label>)}
+            </div>
+            <div className="export-actions"><label className="export-format-label">{language === 'zh' ? '导出格式' : 'Export format'}<select value={exportFormat} onChange={event => setExportFormat(event.target.value as ExportFormat)}><option value="txt">TXT · {language === 'zh' ? 'Tracker URL 列表' : 'Tracker URL list'}</option><option value="json">JSON · {language === 'zh' ? '结构化数据' : 'Structured data'}</option><option value="best">{language === 'zh' ? '最佳 Tracker（仅在线）' : 'Best trackers (online only)'}</option></select></label><button className="export-download-button" onClick={() => downloadExport(exportFormat)} disabled={exportProtocols.length === 0 || loading}>↓ {language === 'zh' ? '下载所选数据' : 'Download selection'}</button></div>
+            <p className="export-footnote">{language === 'zh' ? '全部协议及单协议使用预生成的静态下载文件；多协议组合在浏览器本地生成，不会请求服务器 API。' : 'All and single-protocol exports use prebuilt static files. Multi-protocol combinations are generated locally in your browser without server API requests.'}</p>
+          </div>
+        </section>
+
         <section className="directory-section" id="directory">
-          <div className="section-heading directory-heading"><div><span className="section-kicker">02 / DIRECTORY</span><h2>{t.directory}</h2></div><button className="refresh-button" onClick={() => void loadData()} disabled={loading}>↻ {loading ? t.refreshing : t.refresh}</button></div>
+          <div className="section-heading directory-heading"><div><span className="section-kicker">03 / DIRECTORY</span><h2>{t.directory}</h2></div><button className="refresh-button" onClick={() => void loadData()} disabled={loading}>↻ {loading ? t.refreshing : t.refresh}</button></div>
           <div className="filter-panel">
             <label className="search-box"><span>⌕</span><input value={query} onChange={event => setQuery(event.target.value)} placeholder={t.search} /></label>
             <select value={status} onChange={event => setStatus(event.target.value)} aria-label={t.status}>
