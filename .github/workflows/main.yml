@@ -16,47 +16,30 @@ concurrency:
 
 jobs:
   build-and-check:
-    name: Build frontend, compile checker, and update tracker data
+    name: i2pd, Tracker CI, frontend build, and publish
     runs-on: ubuntu-latest
+    services:
+      i2pd:
+        image: purplei2p/i2pd:latest
+        ports:
+          - 4444:4444
+          - 7656:7656
+        command: >-
+          --sam.enabled=true
+          --sam.address=0.0.0.0
+          --sam.port=7656
+          --socksproxy.enabled=true
+          --socksproxy.address=0.0.0.0
+          --socksproxy.port=4444
+          --loglevel=info
     steps:
       - name: Checkout
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
-
-      - name: Install frontend dependencies
-        working-directory: frontend
-        run: npm install --no-audit --no-fund
-
-      - name: Commit refreshed dependency lockfile
-        if: github.event_name == 'push'
-        run: |
-          git config user.email "actions@github.com"
-          git config user.name "GitHub Actions"
-          git add frontend/package-lock.json
-          if git diff --cached --quiet; then
-            echo "Dependency lockfile is current."
-            exit 0
-          fi
-          git commit -m "Refresh React dependency lockfile [skip ci]"
-          git push origin HEAD:${{ github.ref_name }}
-
-      - name: Type-check and build frontend
-        working-directory: frontend
-        run: npm run build
-
-      - name: Verify static frontend output
-        run: test -s frontend/dist/index.html
-
-      - name: Setup .NET 10
-        if: github.event_name == 'pull_request' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/master')
+      # 1. i2pd starts as a job-level service; configure .NET 10 GA immediately.
+      - name: Setup .NET 10 GA
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
@@ -64,27 +47,7 @@ jobs:
           cache: true
           cache-dependency-path: '**/*.csproj'
 
-      - name: Build TrackerChecker
-        if: github.event_name == 'pull_request'
-        run: dotnet build TrackerChecker.csproj -c Release
-
-      - name: Start i2pd
-        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/master')
-        run: |
-          docker run -d --name i2pd \
-            -p 4444:4444 \
-            -p 7656:7656 \
-            purplei2p/i2pd:latest \
-            --sam.enabled=true \
-            --sam.address=0.0.0.0 \
-            --sam.port=7656 \
-            --socksproxy.enabled=true \
-            --socksproxy.address=0.0.0.0 \
-            --socksproxy.port=4444 \
-            --loglevel=info
-
       - name: Wait for i2pd
-        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/master')
         run: |
           ready=0
           for i in $(seq 1 36); do
@@ -98,27 +61,34 @@ jobs:
           done
           if [ "${ready}" != 1 ]; then
             docker ps -a
-            docker logs i2pd || true
+            docker logs "${{ job.services.i2pd.id }}" || true
             exit 1
           fi
 
-      - name: Download and merge tracker sources
-        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/master')
+      # 2. Fetch the source manifest from the requested raw GitHub URL,
+      #    then download and merge every listed tracker source.
+      - name: Download tracker source manifest and sources
         run: |
+          curl -fsSL --retry 3 --max-time 30 \
+            https://raw.githubusercontent.com/lighting9999/tracker-project/master/download_sources.txt \
+            -o download_sources.txt
           mkdir -p webtracker/sources public
-          if [ -f download_sources.txt ]; then
-            count=0
-            while IFS= read -r url; do
-              [[ -z "$url" || "$url" =~ ^# ]] && continue
-              count=$((count + 1))
-              curl -fsSL --retry 2 --max-time 30 "$url" -o "webtracker/sources/source_${count}.txt" || echo "WARN: failed to download $url"
-            done < download_sources.txt
-          fi
+          count=0
+          while IFS= read -r url || [ -n "$url" ]; do
+            url="${url%$'\\r'}"
+            [[ -z "$url" || "$url" =~ ^[[:space:]]*# ]] && continue
+            count=$((count + 1))
+            curl -fsSL --retry 2 --max-time 60 "$url" \
+              -o "webtracker/sources/source_${count}.txt" \
+              || { echo "::warning::Failed to download $url"; rm -f "webtracker/sources/source_${count}.txt"; }
+          done < download_sources.txt
           : > webtracker/input_merged_raw.txt
           if compgen -G 'webtracker/sources/*.txt' > /dev/null; then
             cat webtracker/sources/*.txt >> webtracker/input_merged_raw.txt
           fi
-          if [ -f direct_trackers.txt ]; then cat direct_trackers.txt >> webtracker/input_merged_raw.txt; fi
+          if [ -f direct_trackers.txt ]; then
+            cat direct_trackers.txt >> webtracker/input_merged_raw.txt
+          fi
           sed -i 's/\(https\?:\/\/\|udp:\/\/\|ws:\/\/\|wss:\/\/\|dns:\/\/\)/\n\1/g' webtracker/input_merged_raw.txt
           cat webtracker/input_merged_raw.txt \
             | sed 's/\r$//' \
@@ -130,20 +100,23 @@ jobs:
             | grep -i 'announce' \
             | sort -u > webtracker/input_merged.txt
           rm -f webtracker/input_merged_raw.txt
+          test -s webtracker/input_merged.txt
           echo "Prepared $(wc -l < webtracker/input_merged.txt) unique tracker URLs."
 
-      - name: Publish TrackerChecker
-        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/master')
+      # 3. Compile the checker.
+      - name: Restore and compile TrackerChecker
         run: |
           dotnet restore TrackerChecker.csproj
+          dotnet build TrackerChecker.csproj -c Release --no-restore
+
+      # 4. Run the tracker checks in CI. Any failure stops the pipeline
+      #    before frontend assembly or publishing.
+      - name: Run TrackerChecker CI validation
+        run: |
           dotnet publish TrackerChecker.csproj -c Release -r linux-x64 --self-contained true \
             -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true \
-            -p:PublishReadyToRun=true -o ./publish
+            -p:PublishReadyToRun=true --no-restore -o ./publish
           install -m 755 ./publish/TrackerChecker ./tracker-checker
-
-      - name: Run tracker validation
-        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/master')
-        run: |
           ./tracker-checker \
             -input webtracker/input_merged.txt \
             -workers 1000 \
@@ -160,18 +133,50 @@ jobs:
             -output public
           test -s public/trackers.json
           test -s public/tracker_all.txt
-          echo "Static JSON and text API files generated."
+          echo "Tracker validation passed; generated JSON and TXT are non-empty."
 
-      - name: Commit generated static API data
-        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/master')
+      # 5. Install npm dependencies and build the static React UI.
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci --no-audit --no-fund
+
+      - name: Build static frontend
+        working-directory: frontend
+        run: npm run build
+
+      # 6. Assemble the static site: UI + generated API/text files + headers.
+      - name: Assemble and verify static site
+        run: |
+          test -s frontend/dist/index.html
+          mkdir -p frontend/dist/api/v1
+          cp -R public/. frontend/dist/
+          cp public/trackers.json frontend/dist/api/v1/trackers.json
+          if [ -f _headers ]; then cp _headers frontend/dist/_headers; fi
+          if [ -f robots.txt ]; then cp robots.txt frontend/dist/robots.txt; fi
+          test -s frontend/dist/index.html
+          test -s frontend/dist/api/v1/trackers.json
+          test -s frontend/dist/tracker_all.txt
+          echo "Static site assembly passed."
+
+      # 7. Only publish from master (push, schedule, or manual run).
+      #    PRs and feature-branch pushes run the complete CI but never write to master.
+      - name: Commit generated static data back to master
+        if: github.ref == 'refs/heads/master' && (github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
         run: |
           git config user.email "actions@github.com"
           git config user.name "GitHub Actions"
           date +'%Y%m%d%H' > date.txt
           git add public/ date.txt
           if git diff --cached --quiet; then
-            echo "No data changes."
+            echo "No generated data changes to commit."
             exit 0
           fi
           git commit -m "Update static tracker data [skip ci]"
-          git push origin HEAD:${{ github.ref_name }}
+          git push origin HEAD:master
