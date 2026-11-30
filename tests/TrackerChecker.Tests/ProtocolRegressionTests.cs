@@ -188,7 +188,7 @@ public sealed class ProtocolRegressionTests
         WriteUInt16(stream, id);
         WriteUInt16(stream, (ushort)(0x8180 | rcode));
         WriteUInt16(stream, 1);
-        WriteUInt16(stream, address is null ? 0 : 1);
+        WriteUInt16(stream, (ushort)(address is null ? 0 : 1));
         WriteUInt16(stream, 0);
         WriteUInt16(stream, 0);
 
