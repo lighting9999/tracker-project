@@ -147,6 +147,9 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
+      - name: Generate static protocol export files
+        run: node frontend/scripts/generate-exports.mjs
+
       - name: Install frontend dependencies
         working-directory: frontend
         run: npm ci --no-audit --no-fund
