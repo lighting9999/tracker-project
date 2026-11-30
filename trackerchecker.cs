@@ -2,6 +2,7 @@ using System.Buffers;
 using System.Buffers.Binary;
 using System.Collections.Concurrent;
 using System.Diagnostics;
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Security;
@@ -554,11 +555,15 @@ public static class TrackerChecker
         BinaryPrimitives.WriteUInt16BigEndian(header[10..], 0);
         ms.Write(header);
 
-        foreach (var label in hostname.Split('.', StringSplitOptions.RemoveEmptyEntries))
+        var asciiHostname = new IdnMapping().GetAscii(hostname.TrimEnd('.'));
+        var labels = asciiHostname.Split('.');
+        if (labels.Length == 0 || labels.Any(label => label.Length is 0 or > 63) ||
+            Encoding.ASCII.GetByteCount(asciiHostname) > 253)
+            throw new ArgumentException($"invalid DNS hostname: {hostname}");
+
+        foreach (var label in labels)
         {
             var bytes = Encoding.ASCII.GetBytes(label);
-            if (bytes.Length is 0 or > 63)
-                throw new ArgumentException($"invalid DNS label in {hostname}");
             ms.WriteByte((byte)bytes.Length);
             ms.Write(bytes);
         }
@@ -606,7 +611,8 @@ public static class TrackerChecker
         var questionType = BinaryPrimitives.ReadUInt16BigEndian(response[pos..]);
         var questionClass = BinaryPrimitives.ReadUInt16BigEndian(response[(pos + 2)..]);
         pos += 4;
-        if (!string.Equals(questionName, expectedHost.TrimEnd('.'), StringComparison.OrdinalIgnoreCase) ||
+        var expectedAsciiHost = new IdnMapping().GetAscii(expectedHost.TrimEnd('.'));
+        if (!string.Equals(questionName, expectedAsciiHost, StringComparison.OrdinalIgnoreCase) ||
             questionType != expectedType || questionClass != 1)
             throw new InvalidDataException("DNS response question does not match the request.");
         if (rcode == 3)
@@ -652,7 +658,7 @@ public static class TrackerChecker
         }
 
         var ips = new List<IPAddress>();
-        var currentName = expectedHost.TrimEnd('.');
+        var currentName = expectedAsciiHost;
         var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         for (var depth = 0; depth < 16 && visited.Add(currentName); depth++)
         {
@@ -1439,7 +1445,7 @@ public static class TrackerChecker
         length = 0; consumed = 0;
         var colon = span.IndexOf((byte)':');
         if (colon <= 0) return false;
-        if (!int.TryParse(Encoding.ASCII.GetString(span[..colon]), out length)) return false;
+        if (!int.TryParse(Encoding.ASCII.GetString(span[..colon]), NumberStyles.None, CultureInfo.InvariantCulture, out length)) return false;
         consumed = colon + 1;
         return true;
     }
@@ -1865,15 +1871,23 @@ public static class TrackerChecker
         LogDns($"预解析 {trackers.Count} 个 host");
         using var sem = new SemaphoreSlim(200, 200);
         var tasks = new List<Task>(trackers.Count);
-        foreach (var rawUrl in trackers)
+        try
         {
-            await sem.WaitAsync(ct);
-            tasks.Add(ResolveOneAsync(rawUrl));
+            foreach (var rawUrl in trackers)
+            {
+                await sem.WaitAsync(ct);
+                tasks.Add(ResolveOneAsync(rawUrl));
+            }
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            // Drain the tasks that were already scheduled below.
         }
 
         // Even when the global token is cancelled while queuing work, observe every
         // resolver task already started before returning.
         await Task.WhenAll(tasks);
+        ct.ThrowIfCancellationRequested();
         LogDns($"预解析完成（{trackers.Count} 个 host）");
 
         async Task ResolveOneAsync(string rawUrl)
