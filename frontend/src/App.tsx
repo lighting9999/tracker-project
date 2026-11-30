@@ -121,7 +121,7 @@ export default function App() {
       const response = await fetch('/trackers.json', { cache: 'no-store' })
       if (!response.ok) throw new Error(`HTTP ${response.status}`)
       const json = await response.json() as Payload | RawTracker[]
-      const payload = Array.isArray(json) ? {} : json
+      const payload: Payload = Array.isArray(json) ? {} : json as Payload
       const list = Array.isArray(json)
         ? json
         : payload.Trackers ?? payload.trackers ?? payload.data?.Trackers ?? payload.data?.trackers ?? []
@@ -179,7 +179,7 @@ export default function App() {
     const left = a[sort]
     const right = b[sort]
     const result = sort === 'ping'
-      ? (left as number | null ?? Number.POSITIVE_INFINITY) - (right as number | null ?? Number.POSITIVE_INFINITY)
+      ? ((left as number | null) ?? Number.POSITIVE_INFINITY) - ((right as number | null) ?? Number.POSITIVE_INFINITY)
       : String(left ?? '').localeCompare(String(right ?? ''), undefined, { numeric: true })
     return ascending ? result : -result
   }), [filtered, sort, ascending])
@@ -191,7 +191,7 @@ export default function App() {
 
   useEffect(() => { setPage(1) }, [query, status, protocol, ipv6, pageSize])
 
-  const toggleSort = (key: SortKey) => {
+  const toggleLanguage = () => {\n    const next: Language = language === 'zh' ? 'en' : 'zh'\n    window.history.replaceState(null, '', next === 'en' ? '/en' : '/')\n    setLanguage(next)\n  }\n  const toggleSort = (key: SortKey) => {
     if (sort === key) setAscending(value => !value)
     else { setSort(key); setAscending(true) }
   }
@@ -211,7 +211,7 @@ export default function App() {
         </a>
         <div className="top-actions">
           <a className="text-link github-link" href="https://github.com/lighting9999/tracker-project" target="_blank" rel="noreferrer">↗ {t.github}</a>
-          <button className="icon-button" onClick={() => setLanguage(value => value === 'zh' ? 'en' : 'zh')} aria-label="Change language">{language === 'zh' ? 'EN' : '中'}</button>
+          <button className="icon-button" onClick={toggleLanguage} aria-label="Change language">{language === 'zh' ? 'EN' : '中'}</button>
           <button className="icon-button" onClick={() => setTheme(value => value === 'dark' ? 'light' : 'dark')} aria-label="Toggle color theme">{theme === 'dark' ? '☼' : '☾'}</button>
         </div>
       </header>
