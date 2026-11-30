@@ -498,17 +498,27 @@ public static class TrackerChecker
         var taskA = SendDohQueryAsync(server, qa, id, host, 1, ct);
         var taskAaaa = SendDohQueryAsync(server, qa6, id, host, 28, ct);
 
-        try
-        {
-            var answers = await Task.WhenAll(taskA, taskAaaa);
-            return answers.SelectMany(answer => answer).Distinct().ToArray();
-        }
-        catch
-        {
-            // Observe both requests before propagating failure/cancellation.
-            try { await Task.WhenAll(taskA, taskAaaa); } catch { }
-            throw;
-        }
+        try { await Task.WhenAll(taskA, taskAaaa); }
+        catch { /* Inspect both results below; one address family may still succeed. */ }
+
+        if (ct.IsCancellationRequested)
+            throw new OperationCanceledException(ct);
+
+        var results = new List<IPAddress>();
+        Exception? lastError = null;
+        if (taskA.Status == TaskStatus.RanToCompletion)
+            results.AddRange(taskA.Result);
+        else if (taskA.Exception is { } aError)
+            lastError = aError.GetBaseException();
+
+        if (taskAaaa.Status == TaskStatus.RanToCompletion)
+            results.AddRange(taskAaaa.Result);
+        else if (taskAaaa.Exception is { } aaaaError)
+            lastError ??= aaaaError.GetBaseException();
+
+        if (results.Count == 0 && lastError is not null)
+            throw lastError;
+        return results.Distinct().ToArray();
     }
 
     private static async Task<List<IPAddress>> SendDohQueryAsync(
@@ -602,10 +612,11 @@ public static class TrackerChecker
         if (rcode == 3)
             return new List<IPAddress>();
 
-        var ips = new List<IPAddress>();
+        var addressRecords = new Dictionary<string, List<IPAddress>>(StringComparer.OrdinalIgnoreCase);
+        var aliases = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         for (int i = 0; i < ancount; i++)
         {
-            _ = ReadDnsName(response, ref pos);
+            var owner = ReadDnsName(response, ref pos);
             if (pos < 0 || pos + 10 > response.Length)
                 throw new InvalidDataException("Malformed DNS answer header.");
 
@@ -616,16 +627,41 @@ public static class TrackerChecker
             if (rdlen > response.Length - pos)
                 throw new InvalidDataException("Malformed DNS answer payload.");
 
-            if (recordClass == 1)
+            var rdataEnd = pos + rdlen;
+            if (recordClass == 1 && type == 5)
             {
-                if (type == 1 && expectedType == 1 && rdlen == 4)
-                    ips.Add(new IPAddress(response.Slice(pos, 4)));
-                else if (type == 28 && expectedType == 28 && rdlen == 16)
-                    ips.Add(new IPAddress(response.Slice(pos, 16)));
+                var cnamePos = pos;
+                var cname = ReadDnsName(response, ref cnamePos);
+                if (cnamePos < 0 || cnamePos > rdataEnd)
+                    throw new InvalidDataException("Malformed DNS CNAME record.");
+                aliases[owner] = cname;
             }
-            pos += rdlen;
+            else if (recordClass == 1 && type == 1 && rdlen == 4)
+            {
+                if (!addressRecords.TryGetValue(owner, out var ownerAddresses))
+                    addressRecords[owner] = ownerAddresses = new List<IPAddress>();
+                ownerAddresses.Add(new IPAddress(response.Slice(pos, 4)));
+            }
+            else if (recordClass == 1 && type == 28 && rdlen == 16)
+            {
+                if (!addressRecords.TryGetValue(owner, out var ownerAddresses))
+                    addressRecords[owner] = ownerAddresses = new List<IPAddress>();
+                ownerAddresses.Add(new IPAddress(response.Slice(pos, 16)));
+            }
+            pos = rdataEnd;
         }
 
+        var ips = new List<IPAddress>();
+        var currentName = expectedHost.TrimEnd('.');
+        var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        for (var depth = 0; depth < 16 && visited.Add(currentName); depth++)
+        {
+            if (addressRecords.TryGetValue(currentName, out var found))
+                ips.AddRange(found.Where(ip => (expectedType == 1 && ip.AddressFamily == AddressFamily.InterNetwork) ||
+                                               (expectedType == 28 && ip.AddressFamily == AddressFamily.InterNetworkV6)));
+            if (!aliases.TryGetValue(currentName, out var nextName)) break;
+            currentName = nextName;
+        }
         return ips;
     }
 
@@ -804,10 +840,13 @@ public static class TrackerChecker
             PooledConnectionLifetime = TimeSpan.FromMinutes(2),
         };
 
-        handler.SslOptions = new SslClientAuthenticationOptions
+        if (InsecureSkip)
         {
-            RemoteCertificateValidationCallback = (_, _, _, _) => InsecureSkip,
-        };
+            handler.SslOptions = new SslClientAuthenticationOptions
+            {
+                RemoteCertificateValidationCallback = (_, _, _, _) => true,
+            };
+        }
 
         handler.ConnectCallback = async (context, ct) =>
         {
@@ -1114,11 +1153,6 @@ public static class TrackerChecker
         using (resp)
         {
             sw.Stop();
-            if (resp.StatusCode != HttpStatusCode.OK)
-            {
-                LogHttp($"✗ {family} {trackerUrl}: HTTP {(int)resp.StatusCode} {resp.StatusCode}");
-                return (false, sw.ElapsedMilliseconds, false, $"HTTP {(int)resp.StatusCode}");
-            }
             var ping = sw.ElapsedMilliseconds;
 
             if (resp.StatusCode == HttpStatusCode.TooManyRequests)
@@ -1126,9 +1160,16 @@ public static class TrackerChecker
                 LogHttp($"429 {trackerUrl}");
                 if (resp.Headers.RetryAfter?.Delta is { } delta && delta > TimeSpan.Zero)
                 {
-                    try { await Task.Delay(delta, ct); } catch (OperationCanceledException) { }
+                    try { await Task.Delay(delta, ct); }
+                    catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
                 }
                 return (false, ping, false, "rate limited");
+            }
+
+            if (resp.StatusCode != HttpStatusCode.OK)
+            {
+                LogHttp($"✗ {family} {trackerUrl}: HTTP {(int)resp.StatusCode} {resp.StatusCode}");
+                return (false, ping, false, $"HTTP {(int)resp.StatusCode}");
             }
 
             byte[] body;
