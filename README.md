@@ -175,7 +175,9 @@ Default resolver order:
 
 The client uses pinned bootstrap IP addresses for these resolver hostnames, validates TLS certificates by default, and queries both A and AAAA records. The local hosts file is checked first. If every DoH resolver fails, hostname resolution fails closed: the application does not fall back to UDP/53 or the operating-system DNS resolver.
 
-The `-dns` and `-doh` switches have been removed because DoH is now mandatory. Use `-doh-servers` to override the HTTPS endpoint order. Custom endpoint hostnames require a pinned bootstrap mapping in `DohBootstrapAddresses`; no system-DNS bootstrap is performed.
+The `-dns` and `-doh` switches have been removed because DoH is now mandatory. Use `-doh-servers` to reorder the three configured HTTPS endpoints. Only endpoints with a pinned bootstrap mapping (Cloudflare, Google Public DNS, and DNS.SB) are accepted; adding another resolver requires both a code-level bootstrap mapping and CLI allowlist entry. No system-DNS bootstrap or UDP/53 fallback is performed.
+
+The .NET regression suite is located in `tests/TrackerChecker.Tests/` and runs in pull-request CI before publishing.
 
 # Technical Notes
 
