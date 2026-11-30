@@ -516,26 +516,24 @@ public static class TrackerChecker
         var qa = BuildDnsQuery(host, 1, id);
         var qa6 = BuildDnsQuery(host, 28, id);
 
-        var taskA = SendDohQueryAsync(server, qa, id, ct);
-        var taskAaaa = SendDohQueryAsync(server, qa6, id, ct);
+        var taskA = SendDohQueryAsync(server, qa, id, host, 1, ct);
+        var taskAaaa = SendDohQueryAsync(server, qa6, id, host, 28, ct);
 
-        var results = new List<IPAddress>();
-        Exception? lastErr = null;
-
-        try { results.AddRange(await taskA); }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
-        catch (Exception ex) { lastErr = ex; }
-
-        try { results.AddRange(await taskAaaa); }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
-        catch (Exception ex) { lastErr ??= ex; }
-
-        if (results.Count == 0 && lastErr is not null) throw lastErr;
-        return results.ToArray();
+        try
+        {
+            var answers = await Task.WhenAll(taskA, taskAaaa);
+            return answers.SelectMany(answer => answer).Distinct().ToArray();
+        }
+        catch
+        {
+            // Observe both requests before propagating failure/cancellation.
+            try { await Task.WhenAll(taskA, taskAaaa); } catch { }
+            throw;
+        }
     }
 
     private static async Task<List<IPAddress>> SendDohQueryAsync(
-        string server, byte[] query, ushort expectedId, CancellationToken ct)
+        string server, byte[] query, ushort expectedId, string expectedHost, ushort expectedType, CancellationToken ct)
     {
         using var req = new HttpRequestMessage(HttpMethod.Post, server)
         {
@@ -551,7 +549,7 @@ public static class TrackerChecker
         if (!string.Equals(resp.Content.Headers.ContentType?.MediaType, "application/dns-message", StringComparison.OrdinalIgnoreCase))
             throw new InvalidDataException($"Unexpected DoH content type: {resp.Content.Headers.ContentType}");
         var bytes = await resp.Content.ReadAsByteArrayAsync(ct);
-        return ParseDnsResponse(bytes, expectedId);
+        return ParseDnsResponse(bytes, expectedId, expectedHost, expectedType);
     }
 
     // ---------- DNS wire format ----------
@@ -585,7 +583,8 @@ public static class TrackerChecker
         return ms.ToArray();
     }
 
-    private static List<IPAddress> ParseDnsResponse(ReadOnlySpan<byte> response, ushort expectedId)
+    private static List<IPAddress> ParseDnsResponse(
+        ReadOnlySpan<byte> response, ushort expectedId, string expectedHost, ushort expectedType)
     {
         if (response.Length < 12)
             throw new InvalidDataException("DNS response is shorter than the 12-byte header.");
@@ -595,6 +594,8 @@ public static class TrackerChecker
             throw new InvalidDataException("DNS response ID does not match the query.");
 
         var flags = BinaryPrimitives.ReadUInt16BigEndian(response[2..]);
+        if ((flags & 0x7800) != 0)
+            throw new InvalidDataException("DNS response has an unexpected opcode.");
         if ((flags & 0x8000) == 0)
             throw new InvalidDataException("DNS packet is not marked as a response.");
         if ((flags & 0x0200) != 0)
@@ -608,17 +609,19 @@ public static class TrackerChecker
 
         var qdcount = BinaryPrimitives.ReadUInt16BigEndian(response[4..]);
         var ancount = BinaryPrimitives.ReadUInt16BigEndian(response[6..]);
-        if (qdcount == 0)
-            throw new InvalidDataException("DNS response does not contain the echoed question.");
+        if (qdcount != 1)
+            throw new InvalidDataException("DNS response must echo exactly one question.");
 
         int pos = 12;
-        for (int i = 0; i < qdcount; i++)
-        {
-            pos = SkipDnsName(response, pos);
-            if (pos < 0 || pos + 4 > response.Length)
-                throw new InvalidDataException("Malformed DNS question section.");
-            pos += 4;
-        }
+        var questionName = ReadDnsName(response, ref pos);
+        if (pos < 0 || pos + 4 > response.Length)
+            throw new InvalidDataException("Malformed DNS question section.");
+        var questionType = BinaryPrimitives.ReadUInt16BigEndian(response[pos..]);
+        var questionClass = BinaryPrimitives.ReadUInt16BigEndian(response[(pos + 2)..]);
+        pos += 4;
+        if (!string.Equals(questionName, expectedHost.TrimEnd('.'), StringComparison.OrdinalIgnoreCase) ||
+            questionType != expectedType || questionClass != 1)
+            throw new InvalidDataException("DNS response question does not match the request.");
 
         var ips = new List<IPAddress>();
         for (int i = 0; i < ancount; i++)
@@ -646,18 +649,56 @@ public static class TrackerChecker
 
     private static int SkipDnsName(ReadOnlySpan<byte> data, int pos)
     {
-        while (pos < data.Length)
+        var cursor = pos;
+        var jumps = 0;
+        while (cursor < data.Length)
         {
-            var len = data[pos];
-            if (len == 0) return pos + 1;
+            var len = data[cursor];
+            if (len == 0) return cursor + 1;
             if ((len & 0xC0) == 0xC0)
             {
-                if (pos + 2 > data.Length) return -1;
-                return pos + 2;
+                if (cursor + 1 >= data.Length) return -1;
+                var pointer = ((len & 0x3F) << 8) | data[cursor + 1];
+                if (pointer >= data.Length || ++jumps > 16) return -1;
+                return cursor + 2;
             }
-            pos += 1 + len;
+            if ((len & 0xC0) != 0 || len > 63 || cursor + 1 + len > data.Length)
+                return -1;
+            cursor += 1 + len;
         }
         return -1;
+    }
+
+    private static string ReadDnsName(ReadOnlySpan<byte> data, ref int pos)
+    {
+        var labels = new List<string>();
+        var cursor = pos;
+        var resume = -1;
+        var jumps = 0;
+        while (cursor < data.Length)
+        {
+            var len = data[cursor];
+            if (len == 0)
+            {
+                pos = resume >= 0 ? resume : cursor + 1;
+                return string.Join(".", labels);
+            }
+            if ((len & 0xC0) == 0xC0)
+            {
+                if (cursor + 1 >= data.Length) { pos = -1; return string.Empty; }
+                var pointer = ((len & 0x3F) << 8) | data[cursor + 1];
+                if (pointer >= data.Length || ++jumps > 16) { pos = -1; return string.Empty; }
+                if (resume < 0) resume = cursor + 2;
+                cursor = pointer;
+                continue;
+            }
+            if ((len & 0xC0) != 0 || len > 63 || cursor + 1 + len > data.Length)
+            { pos = -1; return string.Empty; }
+            labels.Add(Encoding.ASCII.GetString(data.Slice(cursor + 1, len)));
+            cursor += 1 + len;
+        }
+        pos = -1;
+        return string.Empty;
     }
 
     // ---------- DNS 缓存 + 单飞 ----------
@@ -1045,6 +1086,10 @@ public static class TrackerChecker
         {
             resp = await client.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct);
         }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
         catch (Exception ex)
         {
             LogHttp($"✗ {family} {trackerUrl}: {ex.Message}");
@@ -1054,6 +1099,11 @@ public static class TrackerChecker
         using (resp)
         {
             sw.Stop();
+            if (resp.StatusCode != HttpStatusCode.OK)
+            {
+                LogHttp($"✗ {family} {trackerUrl}: HTTP {(int)resp.StatusCode} {resp.StatusCode}");
+                return (false, sw.ElapsedMilliseconds, false, $"HTTP {(int)resp.StatusCode}");
+            }
             var ping = sw.ElapsedMilliseconds;
 
             if (resp.StatusCode == HttpStatusCode.TooManyRequests)
@@ -1080,6 +1130,10 @@ public static class TrackerChecker
                     ms.Write(buf, 0, n);
                 }
                 body = ms.ToArray();
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested)
+            {
+                throw;
             }
             catch (Exception ex)
             {
@@ -1214,9 +1268,93 @@ public static class TrackerChecker
 
     private static bool BdecodeSimple(ReadOnlySpan<byte> data)
     {
-        if (data.Length == 0 || data[0] != (byte)'d') return false;
-        var s = Encoding.Latin1.GetString(data);
-        return s.Contains("interval") || s.Contains("peers") || s.Contains("failure reason");
+        if (data.Length < 2 || data[0] != (byte)'d') return false;
+
+        var pos = 1;
+        var hasTrackerField = false;
+        var hasFailureReason = false;
+
+        while (pos < data.Length && data[pos] != (byte)'e')
+        {
+            if (!TryReadBencodeString(data, ref pos, out var key))
+                return false;
+
+            if (!SkipBencodeValue(data, ref pos))
+                return false;
+
+            if (key.SequenceEqual("failure reason"u8))
+                hasFailureReason = true;
+            else if (key.SequenceEqual("interval"u8) ||
+                     key.SequenceEqual("peers"u8) ||
+                     key.SequenceEqual("peers6"u8))
+                hasTrackerField = true;
+        }
+
+        // A failure reason is an explicit tracker rejection, never an ALIVE response.
+        return !hasFailureReason && hasTrackerField &&
+               pos == data.Length - 1 && data[pos] == (byte)'e';
+    }
+
+    private static bool TryReadBencodeString(ReadOnlySpan<byte> data, ref int pos, out ReadOnlySpan<byte> value)
+    {
+        value = default;
+        var start = pos;
+        while (pos < data.Length && data[pos] is >= (byte)'0' and <= (byte)'9')
+            pos++;
+
+        if (pos == start || pos >= data.Length || data[pos] != (byte)':')
+            return false;
+        if (!int.TryParse(Encoding.ASCII.GetString(data[start..pos]), out var length) || length < 0)
+            return false;
+
+        pos++;
+        if (length > data.Length - pos)
+            return false;
+        value = data.Slice(pos, length);
+        pos += length;
+        return true;
+    }
+
+    private static bool SkipBencodeValue(ReadOnlySpan<byte> data, ref int pos)
+    {
+        if (pos >= data.Length) return false;
+
+        switch (data[pos])
+        {
+            case (byte)'i':
+            {
+                var end = data[(pos + 1)..].IndexOf((byte)'e');
+                if (end < 0) return false;
+                var number = data.Slice(pos + 1, end);
+                if (number.Length == 0 || !long.TryParse(Encoding.ASCII.GetString(number), out _))
+                    return false;
+                pos += end + 2;
+                return true;
+            }
+            case (byte)'l':
+            {
+                pos++;
+                while (pos < data.Length && data[pos] != (byte)'e')
+                    if (!SkipBencodeValue(data, ref pos)) return false;
+                if (pos >= data.Length) return false;
+                pos++;
+                return true;
+            }
+            case (byte)'d':
+            {
+                pos++;
+                while (pos < data.Length && data[pos] != (byte)'e')
+                {
+                    if (!TryReadBencodeString(data, ref pos, out _)) return false;
+                    if (!SkipBencodeValue(data, ref pos)) return false;
+                }
+                if (pos >= data.Length) return false;
+                pos++;
+                return true;
+            }
+            default:
+                return TryReadBencodeString(data, ref pos, out _);
+        }
     }
 
     private static List<string> ExtractCompactPeers(ReadOnlySpan<byte> data)
@@ -1302,6 +1440,10 @@ public static class TrackerChecker
             else
                 ips = await CachedLookupAsync(host, ct);
         }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
         catch (Exception ex)
         {
             LogUdp($"✗ {trackerUrl} DNS: {ex.Message}");
@@ -1336,6 +1478,10 @@ public static class TrackerChecker
         BinaryPrimitives.WriteUInt32BigEndian(connReq.AsSpan(12), transConnect);
 
         try { await udp.SendAsync(connReq, ct); }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
         catch (Exception ex)
         {
             LogUdp($"✗ {trackerUrl} send connect: {ex.Message}");
@@ -1348,6 +1494,10 @@ public static class TrackerChecker
             using var recvCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
             recvCts.CancelAfter(DefaultTimeout);
             connResp = await udp.ReceiveAsync(recvCts.Token);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
         }
         catch (Exception ex)
         {
@@ -1385,6 +1535,10 @@ public static class TrackerChecker
         BinaryPrimitives.WriteUInt16BigEndian(annReq.AsSpan(96), 6881);
 
         try { await udp.SendAsync(annReq, ct); }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
         catch (Exception ex)
         {
             LogUdp($"✗ {trackerUrl} send announce: {ex.Message}");
@@ -1397,6 +1551,10 @@ public static class TrackerChecker
             using var recvCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
             recvCts.CancelAfter(DefaultTimeout);
             annResp = await udp.ReceiveAsync(recvCts.Token);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
         }
         catch (Exception ex)
         {
@@ -1415,10 +1573,29 @@ public static class TrackerChecker
         }
         var act = BinaryPrimitives.ReadUInt32BigEndian(respSpan);
         var tr = BinaryPrimitives.ReadUInt32BigEndian(respSpan[4..]);
-        if (!((act == 1 && tr == transAnnounce) || act == 3))
+        if (tr != transAnnounce)
+        {
+            LogUdp($"✗ {trackerUrl} announce transaction mismatch (act={act}, tr={tr})");
+            return (false, ping, false, "announce transaction mismatch");
+        }
+
+        if (act == 3)
+        {
+            var errorText = Encoding.UTF8.GetString(respSpan[8..]);
+            LogUdp($"✗ {trackerUrl} tracker error: {errorText}");
+            return (false, ping, false, $"tracker error: {errorText}");
+        }
+
+        if (act != 1)
         {
             LogUdp($"✗ {trackerUrl} announce action invalid (act={act}, tr={tr})");
             return (false, ping, false, "invalid announce action");
+        }
+
+        if ((respSpan.Length - 20) % 6 != 0)
+        {
+            LogUdp($"✗ {trackerUrl} malformed compact IPv4 peer payload");
+            return (false, ping, false, "malformed compact peer payload");
         }
 
         var has6 = ResponseHasIpv6Peers(respSpan);
@@ -1522,6 +1699,10 @@ public static class TrackerChecker
             sw.Stop();
             LogWss($"✓ {family} {trackerUrl} {sw.ElapsedMilliseconds}ms");
             return (true, sw.ElapsedMilliseconds, null);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
         }
         catch (Exception ex)
         {
@@ -1894,7 +2075,8 @@ public static class TrackerChecker
 
         var txtFiles = new Dictionary<string, List<string>>
         {
-            ["tracker_all.txt"] = allEntries.Keys.OrderBy(x => x, StringComparer.Ordinal).ToList(),
+            ["tracker_all.txt"] = allTrackers.Distinct(StringComparer.OrdinalIgnoreCase)
+                .OrderBy(x => x, StringComparer.Ordinal).ToList(),
             ["trackers_best.txt"] = aliveList,
             ["trackers_best_http.txt"] = SortUnique(aliveHttp),
             ["trackers_best_https.txt"] = SortUnique(aliveHttps),
