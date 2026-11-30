@@ -20,7 +20,7 @@ public sealed class ProtocolRegressionTests
     public void Bencode_FailureReason_IsRejected()
     {
         var response = Encoding.ASCII.GetBytes(
-            "d14:failure reason4:errore8:intervali180e5:peers0:e");
+            "d14:failure reason5:errore8:intervali180e5:peers0:e");
 
         Assert.False(global::TrackerChecker.TrackerChecker.BdecodeSimple(response));
     }
