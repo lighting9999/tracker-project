@@ -106,8 +106,8 @@ jobs:
       # 3. Compile the checker.
       - name: Restore and compile TrackerChecker
         run: |
-          dotnet restore TrackerChecker.csproj
-          dotnet build TrackerChecker.csproj -c Release --no-restore
+          dotnet restore TrackerChecker.csproj -r linux-x64
+          dotnet build TrackerChecker.csproj -c Release -r linux-x64 --no-restore
 
       # 4. Run the tracker checks in CI. Any failure stops the pipeline
       #    before frontend assembly or publishing.
