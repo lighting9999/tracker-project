@@ -873,6 +873,10 @@ public static class TrackerChecker
                           ?? addrs.FirstOrDefault()
                           ?? throw new IOException($"cannot resolve SOCKS5 proxy {proxy.Host}");
             }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested)
+            {
+                throw;
+            }
             catch (Exception ex)
             {
                 throw new IOException($"cannot resolve SOCKS5 proxy {proxy.Host}: {ex.Message}", ex);
@@ -882,7 +886,7 @@ public static class TrackerChecker
         var socket = new Socket(proxyIp.AddressFamily, SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };
         try
         {
-            await socket.ConnectAsync(new IPEndPoint(proxyIp, proxy.Port)).WaitAsync(ct);
+            await socket.ConnectAsync(new IPEndPoint(proxyIp, proxy.Port), ct);
             var stream = new NetworkStream(socket, ownsSocket: true);
 
             byte[] hello = string.IsNullOrEmpty(proxy.Username)
@@ -899,6 +903,8 @@ public static class TrackerChecker
                     throw new IOException("SOCKS requires auth but no credentials");
                 var user = Encoding.UTF8.GetBytes(proxy.Username);
                 var pass = Encoding.UTF8.GetBytes(proxy.Password ?? "");
+                if (user.Length is 0 or > 255 || pass.Length is 0 or > 255)
+                    throw new IOException("SOCKS username and password must each contain 1..255 UTF-8 bytes.");
                 var auth = new byte[3 + user.Length + pass.Length];
                 auth[0] = 0x01;
                 auth[1] = (byte)user.Length;
@@ -912,12 +918,28 @@ public static class TrackerChecker
             }
             else if (reply[1] != 0x00) throw new IOException($"SOCKS auth method not supported: {reply[1]}");
 
-            var hostBytes = Encoding.UTF8.GetBytes(destHost);
-            var req = new byte[4 + 1 + hostBytes.Length + 2];
-            req[0] = 0x05; req[1] = 0x01; req[2] = 0x00; req[3] = 0x03;
-            req[4] = (byte)hostBytes.Length;
-            hostBytes.CopyTo(req.AsSpan(5));
-            BinaryPrimitives.WriteUInt16BigEndian(req.AsSpan(5 + hostBytes.Length), (ushort)destPort);
+            byte[] addressBytes;
+            byte addressType;
+            if (IPAddress.TryParse(destHost, out var destinationIp))
+            {
+                addressBytes = destinationIp.GetAddressBytes();
+                addressType = destinationIp.AddressFamily == AddressFamily.InterNetwork ? (byte)0x01 : (byte)0x04;
+            }
+            else
+            {
+                addressBytes = Encoding.UTF8.GetBytes(destHost);
+                if (addressBytes.Length is 0 or > 255)
+                    throw new IOException("SOCKS destination hostname must contain 1..255 UTF-8 bytes.");
+                addressType = 0x03;
+            }
+
+            var addressPrefix = addressType == 0x03 ? 1 : 0;
+            var req = new byte[4 + addressPrefix + addressBytes.Length + 2];
+            req[0] = 0x05; req[1] = 0x01; req[2] = 0x00; req[3] = addressType;
+            var offset = 4;
+            if (addressType == 0x03) req[offset++] = (byte)addressBytes.Length;
+            addressBytes.CopyTo(req.AsSpan(offset));
+            BinaryPrimitives.WriteUInt16BigEndian(req.AsSpan(offset + addressBytes.Length), (ushort)destPort);
             await stream.WriteAsync(req, ct);
 
             var resp = new byte[4];
@@ -957,49 +979,53 @@ public static class TrackerChecker
     // ==================================================================
     private static async Task<Stream> GetSamConnectionAsync(string host, int port, CancellationToken ct)
     {
-        if (SamConnCache.TryGetValue(host, out var cached))
-        {
-            LogSam($"复用 {host}");
-            return cached.Stream;
-        }
+        // Each SAM stream gets its own session and socket. Reusing one raw stream for
+        // concurrent HTTP connections can interleave independent tracker traffic.
+        if (!Uri.TryCreate($"tcp://{SamHost}", UriKind.Absolute, out var samUri) ||
+            string.IsNullOrWhiteSpace(samUri.Host) || samUri.Port is < 1 or > 65535 ||
+            !string.IsNullOrEmpty(samUri.UserInfo))
+            throw new IOException($"Invalid SAM endpoint: {SamHost}");
 
-        var gate = SamGroups.GetOrAdd(host, _ => new SemaphoreSlim(1, 1));
-        await gate.WaitAsync(ct);
-        try
+        IPAddress[] addresses;
+        if (IPAddress.TryParse(samUri.Host, out var literal))
+            addresses = new[] { literal };
+        else
+            addresses = await CachedLookupAsync(samUri.Host, ct);
+
+        if (addresses.Length == 0)
+            throw new IOException($"Unable to resolve SAM endpoint {samUri.Host} through DoH.");
+
+        Exception? lastError = null;
+        foreach (var address in addresses)
         {
-            if (SamConnCache.TryGetValue(host, out cached))
+            var client = new TcpClient(address.AddressFamily) { NoDelay = true };
+            try
             {
-                LogSam($"复用(单飞) {host}");
-                return cached.Stream;
+                await client.ConnectAsync(address, samUri.Port, ct);
+                var raw = client.GetStream();
+                var reader = new BufferedStream(raw);
+
+                await SamHelloAsync(reader, raw, ct);
+                var sessionId = $"tracker-{RandomInt(0, 1 << 30)}";
+                await SamCreateSessionAsync(reader, raw, sessionId, ct);
+                await SamStreamConnectAsync(reader, raw, sessionId, host, port, ct);
+
+                LogSam($"✓ {host}:{port} 已建立 via {samUri.Host}:{samUri.Port}");
+                return reader;
             }
-
-            LogSam($"新建 {host}:{port} via {SamHost}");
-            var client = new TcpClient { NoDelay = true };
-
-            // ✅ 修复核心：将 SamHost（"host:port"）拆分为独立参数
-            // TcpClient.ConnectAsync 不存在只接受单个 string 的重载
-            var samHostParts = SamHost.Split(':', 2);
-            var samHostname = samHostParts[0];
-            var samPort = samHostParts.Length > 1 && int.TryParse(samHostParts[1], out var p) ? p : 7656;
-            await client.ConnectAsync(samHostname, samPort).WaitAsync(ct);
-
-            var raw = client.GetStream();
-            var reader = new BufferedStream(raw);
-
-            await SamHelloAsync(reader, raw, ct);
-            var sessionId = $"tracker-{RandomInt(0, 1 << 30)}";
-            await SamCreateSessionAsync(reader, raw, sessionId, ct);
-            await SamStreamConnectAsync(reader, raw, sessionId, host, port, ct);
-
-            var pooled = new SamPooledConn
+            catch (OperationCanceledException) when (ct.IsCancellationRequested)
             {
-                Client = client, Stream = raw, Reader = reader, Host = host,
-            };
-            SamConnCache[host] = pooled;
-            LogSam($"✓ {host}:{port} 已建立");
-            return raw;
+                client.Dispose();
+                throw;
+            }
+            catch (Exception ex)
+            {
+                lastError = ex;
+                client.Dispose();
+            }
         }
-        finally { gate.Release(); }
+
+        throw new IOException($"Unable to connect to SAM endpoint {SamHost}.", lastError);
     }
 
     private static async Task<string> ReadSamLineAsync(BufferedStream reader, CancellationToken ct)
@@ -1569,7 +1595,7 @@ public static class TrackerChecker
         var ping = start.ElapsedMilliseconds;
 
         var respSpan = annResp.Buffer.AsSpan();
-        if (respSpan.Length < 20)
+        if (respSpan.Length < 8)
         {
             LogUdp($"✗ {trackerUrl} announce response too short");
             return (false, ping, false, "announce response too short");
@@ -1594,6 +1620,9 @@ public static class TrackerChecker
             LogUdp($"✗ {trackerUrl} announce action invalid (act={act}, tr={tr})");
             return (false, ping, false, "invalid announce action");
         }
+
+        if (respSpan.Length < 20)
+            return (false, ping, false, "announce response too short");
 
         if ((respSpan.Length - 20) % 6 != 0)
         {
