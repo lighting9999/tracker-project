@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   build-and-check:
-    name: i2pd, Tracker CI, frontend build, and publish
+    name: i2pd, .NET build and publish, tracker validation, frontend
     runs-on: ubuntu-latest
     services:
       i2pd:
@@ -65,8 +65,7 @@ jobs:
             exit 1
           fi
 
-      # 2. Fetch the source manifest from the requested raw GitHub URL,
-      #    then download and merge every listed tracker source.
+      # 2. Fetch the source manifest, then download and merge tracker sources.
       - name: Download tracker source manifest and sources
         run: |
           curl -fsSL --retry 3 --max-time 30 \
@@ -103,20 +102,25 @@ jobs:
           test -s webtracker/input_merged.txt
           echo "Prepared $(wc -l < webtracker/input_merged.txt) unique tracker URLs."
 
-      # 3. Compile the checker.
-      - name: Restore and compile TrackerChecker
+      # 3. Restore and compile the .NET project.
+      - name: Restore and build TrackerChecker
         run: |
           dotnet restore TrackerChecker.csproj -r linux-x64
           dotnet build TrackerChecker.csproj -c Release -r linux-x64 --no-restore
 
-      # 4. Run the tracker checks in CI. Any failure stops the pipeline
-      #    before frontend assembly or publishing.
-      - name: Run TrackerChecker CI validation
+      # 4. Publish the .NET application. This is a publish operation, not dotnet run.
+      - name: Publish TrackerChecker for linux-x64
         run: |
           dotnet publish TrackerChecker.csproj -c Release -r linux-x64 --self-contained true \
             -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true \
             -p:PublishReadyToRun=true --no-restore -o ./publish
+          test -s ./publish/TrackerChecker
           install -m 755 ./publish/TrackerChecker ./tracker-checker
+
+      # 5. Execute the published binary for CI validation and generate static data.
+      #    No dotnet run is used. A validation failure stops the workflow here.
+      - name: Validate trackers using published binary
+        run: |
           ./tracker-checker \
             -input webtracker/input_merged.txt \
             -workers 1000 \
@@ -135,7 +139,7 @@ jobs:
           test -s public/tracker_all.txt
           echo "Tracker validation passed; generated JSON and TXT are non-empty."
 
-      # 5. Install npm dependencies and build the static React UI.
+      # 6. Build and assemble the static React site after tracker validation.
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
@@ -151,7 +155,6 @@ jobs:
         working-directory: frontend
         run: npm run build
 
-      # 6. Assemble the static site: UI + generated API/text files + headers.
       - name: Assemble and verify static site
         run: |
           test -s frontend/dist/index.html
@@ -165,8 +168,7 @@ jobs:
           test -s frontend/dist/tracker_all.txt
           echo "Static site assembly passed."
 
-      # 7. Only publish from master (push, schedule, or manual run).
-      #    PRs and feature-branch pushes run the complete CI but never write to master.
+      # 7. Commit generated data only from master; PRs are validation-only.
       - name: Commit generated static data back to master
         if: github.ref == 'refs/heads/master' && (github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
         run: |
