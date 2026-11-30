@@ -85,9 +85,6 @@ public static class TrackerChecker
 
     private static readonly HttpClient DohHttpClient;
 
-    private static readonly ConcurrentDictionary<string, SamPooledConn> SamConnCache = new();
-    private static readonly ConcurrentDictionary<string, SemaphoreSlim> SamGroups = new();
-
     private static readonly ConcurrentDictionary<string, byte> PeersCollector = new();
     private static int _peersCollectorCnt;
 
@@ -228,24 +225,6 @@ public static class TrackerChecker
         public int Port;
         public string? Username;
         public string? Password;
-    }
-
-    private sealed class SamPooledConn : IDisposable
-    {
-        public required TcpClient Client;
-        public required NetworkStream Stream;
-        public required BufferedStream Reader;
-        public required string Host;
-        private int _disposed;
-        public void Dispose()
-        {
-            if (Interlocked.Exchange(ref _disposed, 1) == 0)
-            {
-                SamConnCache.TryRemove(Host, out _);
-                try { Stream.Dispose(); } catch { }
-                try { Client.Dispose(); } catch { }
-            }
-        }
     }
 
     // ==================================================================
@@ -982,9 +961,11 @@ public static class TrackerChecker
         // Each SAM stream gets its own session and socket. Reusing one raw stream for
         // concurrent HTTP connections can interleave independent tracker traffic.
         if (!Uri.TryCreate($"tcp://{SamHost}", UriKind.Absolute, out var samUri) ||
-            string.IsNullOrWhiteSpace(samUri.Host) || samUri.Port is < 1 or > 65535 ||
-            !string.IsNullOrEmpty(samUri.UserInfo))
+            string.IsNullOrWhiteSpace(samUri.Host) || !string.IsNullOrEmpty(samUri.UserInfo))
             throw new IOException($"Invalid SAM endpoint: {SamHost}");
+        var samPort = samUri.IsDefaultPort ? 7656 : samUri.Port;
+        if (samPort is < 1 or > 65535)
+            throw new IOException($"Invalid SAM port in endpoint: {SamHost}");
 
         IPAddress[] addresses;
         if (IPAddress.TryParse(samUri.Host, out var literal))
@@ -1001,7 +982,7 @@ public static class TrackerChecker
             var client = new TcpClient(address.AddressFamily) { NoDelay = true };
             try
             {
-                await client.ConnectAsync(address, samUri.Port, ct);
+                await client.ConnectAsync(address, samPort, ct);
                 var raw = client.GetStream();
                 var reader = new BufferedStream(raw);
 
@@ -1010,7 +991,7 @@ public static class TrackerChecker
                 await SamCreateSessionAsync(reader, raw, sessionId, ct);
                 await SamStreamConnectAsync(reader, raw, sessionId, host, port, ct);
 
-                LogSam($"✓ {host}:{port} 已建立 via {samUri.Host}:{samUri.Port}");
+                LogSam($"✓ {host}:{port} 已建立 via {samUri.Host}:{samPort}");
                 return reader;
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested)
@@ -1866,8 +1847,8 @@ public static class TrackerChecker
 
     public static string GetProtocolFromUrl(string raw)
     {
-        if (raw.EndsWith(".i2p", StringComparison.OrdinalIgnoreCase)) return "i2p";
         if (!Uri.TryCreate(raw, UriKind.Absolute, out var u)) return "unknown";
+        if (u.Host.EndsWith(".i2p", StringComparison.OrdinalIgnoreCase)) return "i2p";
         var scheme = u.Scheme.ToLowerInvariant();
         return scheme is "ws" or "wss" ? "ws" : scheme;
     }
