@@ -109,16 +109,22 @@ jobs:
           dotnet restore TrackerChecker.csproj -r linux-x64
           dotnet build TrackerChecker.csproj -c Release -r linux-x64 --no-restore
 
-      # 4. Publish the .NET application. This is a publish operation, not dotnet run.
+      # 4. Run protocol and CLI regression tests before publishing.
+      - name: Run TrackerChecker regression tests
+        run: dotnet test tests/TrackerChecker.Tests/TrackerChecker.Tests.csproj -c Release
+
+      # 5. Publish the .NET application. This is a publish operation, not dotnet run.
       - name: Publish TrackerChecker for linux-x64
         run: |
+          # dotnet test restores the project without a RID, so publish must restore
+          # the linux-x64 target again instead of reusing the test restore assets.
           dotnet publish TrackerChecker.csproj -c Release -r linux-x64 --self-contained true \
             -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true \
-            -p:PublishReadyToRun=true --no-restore -o ./publish
+            -p:PublishReadyToRun=true -o ./publish
           test -s ./publish/TrackerChecker
           install -m 755 ./publish/TrackerChecker ./tracker-checker
 
-      # 5. Execute the published binary for CI validation and generate static data.
+      # 6. Execute the published binary for CI validation and generate static data.
       #    No dotnet run is used. A validation failure stops the workflow here.
       - name: Validate trackers using published binary
         run: |
@@ -130,9 +136,7 @@ jobs:
             -insecure \
             -proxy socks5://localhost:4444 \
             -sam \
-            -dns "223.5.5.5,119.29.29.29,114.114.114.114,1.1.1.1,8.8.8.8,4.2.2.1" \
-            -doh \
-            -doh-servers "https://dns.alidns.com/dns-query,https://cloudflare-dns.com/dns-query,https://dns.google/dns-query" \
+            -doh-servers "https://cloudflare-dns.com/dns-query,https://dns.google/dns-query,https://doh.dns.sb/dns-query" \
             -dns-timeout 5s \
             -rate-limit 500 \
             -output public
@@ -140,7 +144,7 @@ jobs:
           test -s public/tracker_all.txt
           echo "Tracker validation passed; generated JSON and TXT are non-empty."
 
-      # 6. Build and assemble the static React site after tracker validation.
+      # 7. Build and assemble the static React site after tracker validation.
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
@@ -172,7 +176,7 @@ jobs:
           test -s frontend/dist/tracker_all.txt
           echo "Static site assembly passed."
 
-      # 7. Commit generated data only from master; PRs are validation-only.
+      # 8. Commit generated data only from master; PRs are validation-only.
       - name: Commit generated static data back to master
         if: github.ref == 'refs/heads/master' && (github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
         run: |

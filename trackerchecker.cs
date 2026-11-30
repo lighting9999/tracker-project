@@ -2,6 +2,7 @@ using System.Buffers;
 using System.Buffers.Binary;
 using System.Collections.Concurrent;
 using System.Diagnostics;
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Security;
@@ -26,7 +27,6 @@ public static class TrackerChecker
     public static readonly TimeSpan DefaultTimeout = TimeSpan.FromSeconds(10);
     public const int DefaultWorkers = 1000;
     public const int DefaultRetries = 1;
-    public const int MaxPeersCollector = 10000;
 
     // ---------- ANSI 颜色 ----------
     private const string Reset = "\u001b[0m";
@@ -40,7 +40,7 @@ public static class TrackerChecker
 
     // ---------- 全局状态 ----------
     private static readonly Regex TrackerRe = new(
-        @"(?i)(https?|udp|wss?|dns)://[^\s,]+?/announce[^\s,]*",
+        @"(?i)(https?|udp|wss?)://[^\s,]+?/announce[^\s,]*",
         RegexOptions.Compiled);
 
     private static readonly ConcurrentDictionary<string, DnsCacheEntry> DnsCache = new(StringComparer.OrdinalIgnoreCase);
@@ -50,12 +50,11 @@ public static class TrackerChecker
 
     public static bool Compact0Fallback { get; set; }
     public static bool InsecureSkip { get; set; }
-    public static string? CustomDns { get; set; } = "1.1.1.1,8.8.8.8,9.9.9.9";
-    public static bool UseDoH { get; set; }
     public static List<string> DoHServers { get; set; } = new()
     {
-        "https://1.1.1.1/dns-query",
-        "https://8.8.8.8/dns-query",
+        "https://cloudflare-dns.com/dns-query",
+        "https://dns.google/dns-query",
+        "https://doh.dns.sb/dns-query",
     };
     public static TimeSpan DnsTimeout { get; set; } = TimeSpan.FromSeconds(5);
     public static RateLimiter? RateLimiter { get; set; }
@@ -76,23 +75,26 @@ public static class TrackerChecker
     private static readonly object HttpWarmLock = new();
     private static bool _httpWarmed;
 
+    private static readonly IReadOnlyDictionary<string, IPAddress[]> DohBootstrapAddresses =
+        new Dictionary<string, IPAddress[]>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["cloudflare-dns.com"] = new[] { IPAddress.Parse("1.1.1.1"), IPAddress.Parse("1.0.0.1") },
+            ["dns.google"] = new[] { IPAddress.Parse("8.8.8.8"), IPAddress.Parse("8.8.4.4") },
+            ["doh.dns.sb"] = new[] { IPAddress.Parse("185.222.222.222"), IPAddress.Parse("45.11.45.11") },
+        };
+
     private static readonly HttpClient DohHttpClient;
-
-    private static readonly ConcurrentDictionary<string, SamPooledConn> SamConnCache = new();
-    private static readonly ConcurrentDictionary<string, SemaphoreSlim> SamGroups = new();
-
-    private static readonly ConcurrentDictionary<string, byte> PeersCollector = new();
-    private static int _peersCollectorCnt;
 
     // 日志 channel
     private static readonly Channel<string> LogCh = Channel.CreateBounded<string>(
         new BoundedChannelOptions(100_000)
         {
-            FullMode = BoundedChannelFullMode.DropOldest,
+            FullMode = BoundedChannelFullMode.Wait,
             SingleReader = true,
         });
     private static Task? _logTask;
     private static readonly object LogLock = new();
+    private static long _droppedLogCount;
 
     private static readonly JsonSerializerOptions JsonOpts = new()
     {
@@ -109,55 +111,58 @@ public static class TrackerChecker
             AutomaticDecompression = DecompressionMethods.All,
             PooledConnectionLifetime = TimeSpan.FromMinutes(5),
             EnableMultipleHttp2Connections = true,
+            SslOptions = new SslClientAuthenticationOptions
+            {
+                // DoH TLS validation is always strict, even when -insecure is used
+                // for testing tracker endpoints.
+                RemoteCertificateValidationCallback = (_, _, _, errors) =>
+                    errors == SslPolicyErrors.None,
+            },
         };
-        handler.SslOptions = new SslClientAuthenticationOptions
-        {
-            RemoteCertificateValidationCallback = (_, _, _, _) => InsecureSkip,
-        };
+
+        // Bootstrap IPs are pinned for the configured resolvers. The DoH endpoint
+        // hostname is still used for TLS SNI and certificate-name validation.
         handler.ConnectCallback = async (context, ct) =>
         {
             var host = context.DnsEndPoint.Host;
             var port = context.DnsEndPoint.Port;
+            IPAddress[] candidates;
 
-            IPAddress ip;
-            if (IPAddress.TryParse(host, out var parsed))
-            {
-                ip = parsed;
-            }
+            if (IPAddress.TryParse(host, out var literal))
+                candidates = new[] { literal };
+            else if (DohBootstrapAddresses.TryGetValue(host, out var pinned))
+                candidates = pinned;
             else
+                throw new IOException($"No pinned DoH bootstrap IP is configured for '{host}'.");
+
+            Exception? lastError = null;
+            foreach (var ip in candidates)
             {
-                IPAddress[] addrs;
+                var socket = new Socket(ip.AddressFamily, SocketType.Stream, ProtocolType.Tcp)
+                {
+                    NoDelay = true,
+                };
                 try
                 {
-                    addrs = await ResolveAsync(host, ct);
+                    await socket.ConnectAsync(new IPEndPoint(ip, port), ct);
+                    return new NetworkStream(socket, ownsSocket: true);
                 }
                 catch (Exception ex)
                 {
-                    throw new IOException($"cannot resolve DoH host {host}: {ex.Message}", ex);
+                    lastError = ex;
+                    socket.Dispose();
+                    if (ct.IsCancellationRequested) throw;
                 }
-                ip = addrs.FirstOrDefault(a => a.AddressFamily == AddressFamily.InterNetwork)
-                     ?? addrs.FirstOrDefault()
-                     ?? throw new IOException($"cannot resolve DoH host {host}");
             }
 
-            var socket = new Socket(ip.AddressFamily, SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };
-            try
-            {
-                await socket.ConnectAsync(new IPEndPoint(ip, port)).WaitAsync(ct);
-                return new NetworkStream(socket, ownsSocket: true);
-            }
-            catch
-            {
-                socket.Dispose();
-                throw;
-            }
+            throw new IOException($"Unable to connect to DoH endpoint {host}:{port} using its pinned bootstrap IPs.", lastError);
         };
 
         DohHttpClient = new HttpClient(handler, disposeHandler: true)
         {
-            Timeout = TimeSpan.FromSeconds(10),
+            Timeout = Timeout.InfiniteTimeSpan,
             DefaultRequestVersion = HttpVersion.Version20,
-            DefaultVersionPolicy = HttpVersionPolicy.RequestVersionOrHigher,
+            DefaultVersionPolicy = HttpVersionPolicy.RequestVersionOrLower,
         };
     }
 
@@ -220,52 +225,6 @@ public static class TrackerChecker
         public string? Password;
     }
 
-    private sealed class SamPooledConn : IDisposable
-    {
-        public required TcpClient Client;
-        public required NetworkStream Stream;
-        public required BufferedStream Reader;
-        public required string Host;
-        private int _disposed;
-        public void Dispose()
-        {
-            if (Interlocked.Exchange(ref _disposed, 1) == 0)
-            {
-                SamConnCache.TryRemove(Host, out _);
-                try { Stream.Dispose(); } catch { }
-                try { Client.Dispose(); } catch { }
-            }
-        }
-    }
-
-    // ==================================================================
-    //  DNS 统一入口（核心修复）
-    // ==================================================================
-    /// <summary>
-    /// 统一的 host 解析辅助方法。
-    /// 使用兼容性最好的单参数 GetHostAddressesAsync(host) + WaitAsync(ct) 附加取消，
-    /// 避免依赖 (string, CancellationToken) 重载（该重载在部分裁剪运行时上不存在，
-    /// 会导致 CS1503 cannot convert from 'string' to 'System.Net.IPAddress'）。
-    /// </summary>
-    public static async Task<IPAddress[]> ResolveAsync(string host, CancellationToken ct = default)
-    {
-        try
-        {
-            return await Dns.GetHostAddressesAsync(host).WaitAsync(ct);
-        }
-        catch (OperationCanceledException) { throw; }
-        catch (Exception ex) when (
-            ex is MissingMethodException
-                or NotSupportedException
-                or NotImplementedException
-                or PlatformNotSupportedException
-                or EntryPointNotFoundException)
-        {
-            // 极少数运行时连单参数异步重载都被裁剪 → 兜底到同步版本
-            return await Task.Run(() => Dns.GetHostAddresses(host), ct);
-        }
-    }
-
     // ==================================================================
     //  彩色日志
     // ==================================================================
@@ -283,7 +242,11 @@ public static class TrackerChecker
         }
     }
 
-    private static void Emit(string raw) => LogCh.Writer.TryWrite(raw + "\n");
+    private static void Emit(string raw)
+    {
+        if (!LogCh.Writer.TryWrite(raw + "\n"))
+            Interlocked.Increment(ref _droppedLogCount);
+    }
 
     private static void LogTag(string color, string tag, string msg)
         => Emit($"{color}[{tag}]{Reset} {msg}");
@@ -293,7 +256,6 @@ public static class TrackerChecker
     private static void LogDns(string m) => LogTag(Blue, "DNS", m);
     private static void LogDnsOk(string m) => LogTag(Green, "DNS", m);
     private static void LogDoh(string m) => LogTag(Magenta, "DOH", m);
-    private static void LogUdpDns(string m) => LogTag(Blue, "UDP-DNS", m);
     private static void LogCache(string m) => LogTag(Gray, "CACHE", m);
     private static void LogHttp(string m) => LogTag(Cyan, "HTTP", m);
     private static void LogUdp(string m) => LogTag(Yellow, "UDP", m);
@@ -328,6 +290,9 @@ public static class TrackerChecker
         EnsureLogTask();
         LogCh.Writer.TryComplete();
         if (_logTask is not null) await _logTask;
+        var dropped = Interlocked.Read(ref _droppedLogCount);
+        if (dropped > 0)
+            Console.Error.WriteLine($"[WARN] dropped {dropped} log lines because the bounded log queue was full.");
     }
 
     // ==================================================================
@@ -383,16 +348,15 @@ public static class TrackerChecker
             return (null, "invalid url");
 
         var scheme = u.Scheme.ToLowerInvariant();
-        if (scheme is not ("http" or "https" or "udp" or "wss" or "ws" or "dns"))
+        if (scheme is not ("http" or "https" or "udp" or "wss" or "ws"))
             return (null, "unsupported scheme");
 
         var host = u.Host;
         if (string.IsNullOrEmpty(host)) return (null, "no host");
-        if (scheme == "dns") return (candidate, null);
+        if (!string.IsNullOrEmpty(u.UserInfo)) return (null, "tracker URL must not contain credentials");
 
         var normalizedPath = CollapsePathSlashes(u.AbsolutePath);
         if (!(normalizedPath.EndsWith("/announce", StringComparison.OrdinalIgnoreCase) ||
-              normalizedPath.Contains("/announce?", StringComparison.OrdinalIgnoreCase) ||
               normalizedPath.EndsWith("/announce.php", StringComparison.OrdinalIgnoreCase) ||
               normalizedPath.EndsWith("/announce.jsp", StringComparison.OrdinalIgnoreCase) ||
               normalizedPath.EndsWith("/announce.aspx", StringComparison.OrdinalIgnoreCase)))
@@ -463,21 +427,28 @@ public static class TrackerChecker
 
     public static bool GetDns(string host, out string[] addrs)
     {
-        if (DnsCache.TryGetValue(host, out var entry) && !entry.IsErr)
+        if (DnsCache.TryGetValue(host, out var entry) && !entry.IsErr &&
+            DateTime.UtcNow - entry.Ts < DnsCacheTtl)
         {
             addrs = entry.Addrs;
             return true;
         }
+        if (entry is not null)
+            DnsCache.TryRemove(host, out _);
         addrs = Array.Empty<string>();
         return false;
     }
 
     /// <summary>
-    /// 统一 host 解析：hosts → DoH → CustomDns(UDP) → 系统 DNS
+    /// Resolve tracker hosts using the local hosts file first, then HTTPS-only DoH.
+    /// No UDP/53 or operating-system DNS fallback is permitted.
     /// </summary>
     public static async Task<IPAddress[]> LookupIpWithHostsAsync(string host, CancellationToken ct)
     {
-        // 1. hosts 文件
+        var literalHost = host.Trim('[', ']');
+        if (IPAddress.TryParse(literalHost, out var literal))
+            return new[] { literal };
+
         if (HostsMap.TryGetValue(host, out var ipStrings))
         {
             var ips = ipStrings
@@ -492,71 +463,35 @@ public static class TrackerChecker
             }
         }
 
-        // 2. DoH
-        if (UseDoH && DoHServers.Count > 0)
+        if (host.Equals("localhost", StringComparison.OrdinalIgnoreCase) ||
+            host.Equals("localhost.", StringComparison.OrdinalIgnoreCase))
+            return new[] { IPAddress.IPv6Loopback, IPAddress.Loopback };
+
+        var (resolved, success) = await DohLookupAsync(host, ct);
+        if (success)
         {
-            var (ips, success) = await DohLookupAsync(host, ct);
-            if (success)
-            {
-                LogDnsOk($"{host} -> {(ips.Length == 0 ? "NXDOMAIN" : string.Join(",", ips.Select(i => i.ToString())))} (DoH)");
-                return ips;
-            }
-            LogDoh($"DoH 全部服务器失败，回退: {host}");
+            LogDnsOk($"{host} -> {(resolved.Length == 0 ? "NXDOMAIN/NODATA" : string.Join(",", resolved.Select(i => i.ToString())))} (DoH)");
+            return resolved;
         }
 
-        // 3. CustomDns (UDP)
-        if (!string.IsNullOrWhiteSpace(CustomDns))
-        {
-            var servers = CustomDns.Split(',',
-                StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-            foreach (var srv in servers)
-            {
-                try
-                {
-                    var ips = await UdpDnsLookupAsync(srv, host, ct);
-                    if (ips.Length > 0)
-                    {
-                        LogDnsOk($"{host} -> {string.Join(",", ips.Select(i => i.ToString()))} (UDP-DNS {srv})");
-                        return ips;
-                    }
-                }
-                catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
-                catch (Exception ex)
-                {
-                    LogUdpDns($"{srv} 查询 {host} 失败: {ex.Message}");
-                }
-            }
-        }
-
-        // 4. 系统 DNS（统一走 ResolveAsync）
-        try
-        {
-            var result = await ResolveAsync(host, ct);
-            if (result.Length > 0)
-                LogDnsOk($"{host} -> {string.Join(",", result.Select(i => i.ToString()))} (system)");
-            return result;
-        }
-        catch (OperationCanceledException) { throw; }
-        catch
-        {
-            return Array.Empty<IPAddress>();
-        }
+        LogDoh($"所有 DoH 服务器均失败，拒绝回退到 UDP/System DNS: {host}");
+        return Array.Empty<IPAddress>();
     }
 
     // ---------- DoH ----------
     private static async Task<(IPAddress[] Ips, bool Success)> DohLookupAsync(string host, CancellationToken ct)
     {
-        var servers = DoHServers;
-        if (servers.Count == 0) return (Array.Empty<IPAddress>(), false);
+        var servers = DoHServers.ToArray();
+        if (servers.Length == 0) return (Array.Empty<IPAddress>(), false);
 
-        var start = Random.Shared.Next(servers.Count);
-        for (int i = 0; i < servers.Count; i++)
+        foreach (var server in servers)
         {
-            var server = servers[(start + i) % servers.Count];
+            using var serverCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            serverCts.CancelAfter(TimeSpan.FromSeconds(2));
             try
             {
                 LogDoh($"查询 {host} via {server}");
-                var ips = await DohQueryAsync(server, host, ct);
+                var ips = await DohQueryAsync(server, host, serverCts.Token, ct);
                 return (ips, true);
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
@@ -568,32 +503,45 @@ public static class TrackerChecker
         return (Array.Empty<IPAddress>(), false);
     }
 
-    private static async Task<IPAddress[]> DohQueryAsync(string server, string host, CancellationToken ct)
+    private static async Task<IPAddress[]> DohQueryAsync(
+        string server, string host, CancellationToken ct, CancellationToken globalCt)
     {
         var id = (ushort)Random.Shared.Next(0, 1 << 16);
         var qa = BuildDnsQuery(host, 1, id);
         var qa6 = BuildDnsQuery(host, 28, id);
 
-        var taskA = SendDohQueryAsync(server, qa, id, ct);
-        var taskAaaa = SendDohQueryAsync(server, qa6, id, ct);
+        var taskA = SendDohQueryAsync(server, qa, id, host, 1, ct);
+        var taskAaaa = SendDohQueryAsync(server, qa6, id, host, 28, ct);
+
+        try { await Task.WhenAll(taskA, taskAaaa); }
+        catch { /* Inspect both results below; one address family may still succeed. */ }
+
+        if (globalCt.IsCancellationRequested)
+            throw new OperationCanceledException(globalCt);
 
         var results = new List<IPAddress>();
-        Exception? lastErr = null;
+        Exception? lastError = null;
+        if (taskA.Status == TaskStatus.RanToCompletion)
+            results.AddRange(taskA.Result);
+        else if (taskA.Exception is { } aError)
+            lastError = aError.GetBaseException();
+        else if (taskA.IsCanceled)
+            lastError = new OperationCanceledException("DoH A query was canceled unexpectedly.");
 
-        try { results.AddRange(await taskA); }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
-        catch (Exception ex) { lastErr = ex; }
+        if (taskAaaa.Status == TaskStatus.RanToCompletion)
+            results.AddRange(taskAaaa.Result);
+        else if (taskAaaa.Exception is { } aaaaError)
+            lastError ??= aaaaError.GetBaseException();
+        else if (taskAaaa.IsCanceled)
+            lastError ??= new OperationCanceledException("DoH AAAA query was canceled unexpectedly.");
 
-        try { results.AddRange(await taskAaaa); }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
-        catch (Exception ex) { lastErr ??= ex; }
-
-        if (results.Count == 0 && lastErr is not null) throw lastErr;
-        return results.ToArray();
+        if (results.Count == 0 && lastError is not null)
+            throw lastError;
+        return results.Distinct().ToArray();
     }
 
     private static async Task<List<IPAddress>> SendDohQueryAsync(
-        string server, byte[] query, ushort expectedId, CancellationToken ct)
+        string server, byte[] query, ushort expectedId, string expectedHost, ushort expectedType, CancellationToken ct)
     {
         using var req = new HttpRequestMessage(HttpMethod.Post, server)
         {
@@ -606,79 +554,23 @@ public static class TrackerChecker
 
         using var resp = await DohHttpClient.SendAsync(req, ct);
         resp.EnsureSuccessStatusCode();
-        var bytes = await resp.Content.ReadAsByteArrayAsync(ct);
-        return ParseDnsResponse(bytes, expectedId);
-    }
+        if (!string.Equals(resp.Content.Headers.ContentType?.MediaType, "application/dns-message", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException($"Unexpected DoH content type: {resp.Content.Headers.ContentType}");
+        if (resp.Content.Headers.ContentLength is > 65535)
+            throw new InvalidDataException("DoH DNS response exceeded the 65535-byte DNS message limit.");
 
-    // ---------- UDP DNS ----------
-    private static async Task<IPAddress[]> UdpDnsLookupAsync(string server, string host, CancellationToken ct)
-    {
-        var (hostPart, port) = SplitHostPort(server, 53);
-        IPAddress dnsIp;
-        if (IPAddress.TryParse(hostPart, out var parsed))
+        await using var responseStream = await resp.Content.ReadAsStreamAsync(ct);
+        using var bufferStream = new MemoryStream();
+        var buffer = new byte[4096];
+        while (true)
         {
-            dnsIp = parsed;
+            var read = await responseStream.ReadAsync(buffer, ct);
+            if (read == 0) break;
+            if (bufferStream.Length + read > 65535)
+                throw new InvalidDataException("DoH DNS response exceeded the 65535-byte DNS message limit.");
+            bufferStream.Write(buffer, 0, read);
         }
-        else
-        {
-            IPAddress[] addrs;
-            try
-            {
-                addrs = await ResolveAsync(hostPart, ct);
-            }
-            catch (Exception ex)
-            {
-                throw new IOException($"cannot resolve DNS server {hostPart}: {ex.Message}", ex);
-            }
-            dnsIp = addrs.FirstOrDefault(a => a.AddressFamily == AddressFamily.InterNetwork)
-                    ?? addrs.FirstOrDefault()
-                    ?? throw new IOException($"cannot resolve DNS server {hostPart}");
-        }
-
-        using var udp = new UdpClient(dnsIp.AddressFamily);
-        udp.Connect(dnsIp, port);
-
-        var id = (ushort)Random.Shared.Next(0, 1 << 16);
-        var ips = new List<IPAddress>();
-
-        // A
-        try
-        {
-            var qa = BuildDnsQuery(host, 1, id);
-            await udp.SendAsync(qa, ct);
-            using var recvCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-            recvCts.CancelAfter(DnsTimeout);
-            var r = await udp.ReceiveAsync(recvCts.Token);
-            ips.AddRange(ParseDnsResponse(r.Buffer, id));
-        }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
-        catch { }
-
-        // AAAA
-        try
-        {
-            var qa6 = BuildDnsQuery(host, 28, id);
-            await udp.SendAsync(qa6, ct);
-            using var recvCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-            recvCts.CancelAfter(DnsTimeout);
-            var r = await udp.ReceiveAsync(recvCts.Token);
-            ips.AddRange(ParseDnsResponse(r.Buffer, id));
-        }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
-        catch { }
-
-        return ips.ToArray();
-    }
-
-    private static (string Host, int Port) SplitHostPort(string s, int defaultPort)
-    {
-        var idx = s.LastIndexOf(':');
-        if (idx > 0 && !s.Contains(']'))
-        {
-            if (int.TryParse(s[(idx + 1)..], out var p) && p > 0 && p <= 65535)
-                return (s[..idx], p);
-        }
-        return (s, defaultPort);
+        return ParseDnsResponse(bufferStream.ToArray(), expectedId, expectedHost, expectedType);
     }
 
     // ---------- DNS wire format ----------
@@ -694,11 +586,15 @@ public static class TrackerChecker
         BinaryPrimitives.WriteUInt16BigEndian(header[10..], 0);
         ms.Write(header);
 
-        foreach (var label in hostname.Split('.', StringSplitOptions.RemoveEmptyEntries))
+        var asciiHostname = new IdnMapping().GetAscii(hostname.TrimEnd('.'));
+        var labels = asciiHostname.Split('.');
+        if (labels.Length == 0 || labels.Any(label => label.Length is 0 or > 63) ||
+            Encoding.ASCII.GetByteCount(asciiHostname) > 253)
+            throw new ArgumentException($"invalid DNS hostname: {hostname}");
+
+        foreach (var label in labels)
         {
             var bytes = Encoding.ASCII.GetBytes(label);
-            if (bytes.Length is 0 or > 63)
-                throw new ArgumentException($"invalid DNS label in {hostname}");
             ms.WriteByte((byte)bytes.Length);
             ms.Write(bytes);
         }
@@ -712,63 +608,137 @@ public static class TrackerChecker
         return ms.ToArray();
     }
 
-    private static List<IPAddress> ParseDnsResponse(ReadOnlySpan<byte> response, ushort expectedId)
+    internal static List<IPAddress> ParseDnsResponse(
+        ReadOnlySpan<byte> response, ushort expectedId, string expectedHost, ushort expectedType)
     {
-        var ips = new List<IPAddress>();
-        if (response.Length < 12) return ips;
+        if (response.Length < 12)
+            throw new InvalidDataException("DNS response is shorter than the 12-byte header.");
 
         var id = BinaryPrimitives.ReadUInt16BigEndian(response);
-        if (id != expectedId) return ips;
+        if (id != expectedId)
+            throw new InvalidDataException("DNS response ID does not match the query.");
 
         var flags = BinaryPrimitives.ReadUInt16BigEndian(response[2..]);
-        if ((flags & 0x000F) != 0) return ips;
+        if ((flags & 0x7800) != 0)
+            throw new InvalidDataException("DNS response has an unexpected opcode.");
+        if ((flags & 0x8000) == 0)
+            throw new InvalidDataException("DNS packet is not marked as a response.");
+        if ((flags & 0x0200) != 0)
+            throw new InvalidDataException("Truncated DNS response received over DoH.");
+
+        var rcode = flags & 0x000F;
+        if (rcode != 0 && rcode != 3)
+            throw new IOException($"DoH resolver returned DNS RCODE={rcode}.");
 
         var qdcount = BinaryPrimitives.ReadUInt16BigEndian(response[4..]);
         var ancount = BinaryPrimitives.ReadUInt16BigEndian(response[6..]);
+        if (qdcount != 1)
+            throw new InvalidDataException("DNS response must echo exactly one question.");
 
         int pos = 12;
-        for (int i = 0; i < qdcount; i++)
-        {
-            pos = SkipDnsName(response, pos);
-            if (pos < 0 || pos + 4 > response.Length) return ips;
-            pos += 4;
-        }
+        var questionName = ReadDnsName(response, ref pos);
+        if (pos < 0 || pos + 4 > response.Length)
+            throw new InvalidDataException("Malformed DNS question section.");
+        var questionType = BinaryPrimitives.ReadUInt16BigEndian(response[pos..]);
+        var questionClass = BinaryPrimitives.ReadUInt16BigEndian(response[(pos + 2)..]);
+        pos += 4;
+        var expectedAsciiHost = new IdnMapping().GetAscii(expectedHost.TrimEnd('.'));
+        if (!string.Equals(questionName, expectedAsciiHost, StringComparison.OrdinalIgnoreCase) ||
+            questionType != expectedType || questionClass != 1)
+            throw new InvalidDataException("DNS response question does not match the request.");
+        if (rcode == 3)
+            return new List<IPAddress>();
 
+        var addressRecords = new Dictionary<string, List<IPAddress>>(StringComparer.OrdinalIgnoreCase);
+        var aliases = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         for (int i = 0; i < ancount; i++)
         {
-            pos = SkipDnsName(response, pos);
-            if (pos < 0 || pos + 10 > response.Length) break;
+            var owner = ReadDnsName(response, ref pos);
+            if (pos < 0 || pos + 10 > response.Length)
+                throw new InvalidDataException("Malformed DNS answer header.");
 
             var type = BinaryPrimitives.ReadUInt16BigEndian(response[pos..]);
+            var recordClass = BinaryPrimitives.ReadUInt16BigEndian(response[(pos + 2)..]);
             var rdlen = BinaryPrimitives.ReadUInt16BigEndian(response[(pos + 8)..]);
             pos += 10;
+            if (rdlen > response.Length - pos)
+                throw new InvalidDataException("Malformed DNS answer payload.");
 
-            if (pos + rdlen > response.Length) break;
+            var rdataEnd = pos + rdlen;
+            if (recordClass == 1 && type == 5)
+            {
+                var cnamePos = pos;
+                var cname = ReadDnsName(response, ref cnamePos);
+                if (cnamePos < 0 || cnamePos != rdataEnd)
+                    throw new InvalidDataException("Malformed DNS CNAME record.");
+                aliases[owner] = cname;
+            }
+            else if (recordClass == 1 && type == 1)
+            {
+                if (rdlen != 4)
+                    throw new InvalidDataException("Malformed DNS A record length.");
+                if (!addressRecords.TryGetValue(owner, out var ownerAddressesA))
+                    addressRecords[owner] = ownerAddressesA = new List<IPAddress>();
+                ownerAddressesA.Add(new IPAddress(response.Slice(pos, 4)));
+            }
+            else if (recordClass == 1 && type == 28)
+            {
+                if (rdlen != 16)
+                    throw new InvalidDataException("Malformed DNS AAAA record length.");
+                if (!addressRecords.TryGetValue(owner, out var ownerAddressesAaaa))
+                    addressRecords[owner] = ownerAddressesAaaa = new List<IPAddress>();
+                ownerAddressesAaaa.Add(new IPAddress(response.Slice(pos, 16)));
+            }
+            pos = rdataEnd;
+        }
 
-            if (type == 1 && rdlen == 4)
-                ips.Add(new IPAddress(response.Slice(pos, 4)));
-            else if (type == 28 && rdlen == 16)
-                ips.Add(new IPAddress(response.Slice(pos, 16)));
-
-            pos += rdlen;
+        var ips = new List<IPAddress>();
+        var currentName = expectedAsciiHost;
+        var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        for (var depth = 0; depth < 16 && visited.Add(currentName); depth++)
+        {
+            if (addressRecords.TryGetValue(currentName, out var found))
+                ips.AddRange(found.Where(ip => (expectedType == 1 && ip.AddressFamily == AddressFamily.InterNetwork) ||
+                                               (expectedType == 28 && ip.AddressFamily == AddressFamily.InterNetworkV6)));
+            if (!aliases.TryGetValue(currentName, out var nextName)) break;
+            currentName = nextName;
         }
         return ips;
     }
 
-    private static int SkipDnsName(ReadOnlySpan<byte> data, int pos)
+    private static string ReadDnsName(ReadOnlySpan<byte> data, ref int pos)
     {
-        while (pos < data.Length)
+        var labels = new List<string>();
+        var cursor = pos;
+        var resume = -1;
+        var jumps = 0;
+        var wireLength = 1;
+        while (cursor < data.Length)
         {
-            var len = data[pos];
-            if (len == 0) return pos + 1;
+            var len = data[cursor];
+            if (len == 0)
+            {
+                pos = resume >= 0 ? resume : cursor + 1;
+                return string.Join(".", labels);
+            }
             if ((len & 0xC0) == 0xC0)
             {
-                if (pos + 2 > data.Length) return -1;
-                return pos + 2;
+                if (cursor + 1 >= data.Length) { pos = -1; return string.Empty; }
+                var pointer = ((len & 0x3F) << 8) | data[cursor + 1];
+                if (pointer >= data.Length || ++jumps > 16) { pos = -1; return string.Empty; }
+                if (resume < 0) resume = cursor + 2;
+                cursor = pointer;
+                continue;
             }
-            pos += 1 + len;
+            if ((len & 0xC0) != 0 || len > 63 || cursor + 1 + len > data.Length)
+            { pos = -1; return string.Empty; }
+            wireLength += 1 + len;
+            if (wireLength > 255) { pos = -1; return string.Empty; }
+            labels.Add(Encoding.ASCII.GetString(data.Slice(cursor + 1, len)));
+            cursor += 1 + len;
         }
-        return -1;
+        pos = -1;
+        return string.Empty;
     }
 
     // ---------- DNS 缓存 + 单飞 ----------
@@ -823,26 +793,37 @@ public static class TrackerChecker
         string host, int port, bool ipv4Only, bool ipv6Only, CancellationToken ct)
     {
         var ips = await CachedLookupAsync(host, ct);
-        var target = ips.FirstOrDefault(ip =>
+        var candidates = ips.Where(ip =>
             ipv4Only ? ip.AddressFamily == AddressFamily.InterNetwork :
             ipv6Only ? ip.AddressFamily == AddressFamily.InterNetworkV6 :
-            true);
+            true).ToArray();
 
-        if (target is null)
+        if (candidates.Length == 0)
             throw new InvalidOperationException($"no suitable IP address for {host}");
 
-        LogDns($"连接 {target}:{port} (from {host})");
-        var socket = new Socket(target.AddressFamily, SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };
-        try
+        Exception? lastError = null;
+        foreach (var target in candidates)
         {
-            await socket.ConnectAsync(new IPEndPoint(target, port)).WaitAsync(ct);
-            return new NetworkStream(socket, ownsSocket: true);
+            var socket = new Socket(target.AddressFamily, SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };
+            try
+            {
+                LogDns($"连接 {target}:{port} (from {host})");
+                await socket.ConnectAsync(new IPEndPoint(target, port), ct);
+                return new NetworkStream(socket, ownsSocket: true);
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested)
+            {
+                socket.Dispose();
+                throw;
+            }
+            catch (Exception ex)
+            {
+                lastError = ex;
+                socket.Dispose();
+            }
         }
-        catch
-        {
-            socket.Dispose();
-            throw;
-        }
+
+        throw new IOException($"Unable to connect to {host}:{port} using {candidates.Length} resolved address(es).", lastError);
     }
 
     // ==================================================================
@@ -881,17 +862,20 @@ public static class TrackerChecker
             PooledConnectionLifetime = TimeSpan.FromMinutes(2),
         };
 
-        handler.SslOptions = new SslClientAuthenticationOptions
+        if (InsecureSkip)
         {
-            RemoteCertificateValidationCallback = (_, _, _, _) => InsecureSkip,
-        };
+            handler.SslOptions = new SslClientAuthenticationOptions
+            {
+                RemoteCertificateValidationCallback = (_, _, _, _) => true,
+            };
+        }
 
         handler.ConnectCallback = async (context, ct) =>
         {
             var host = context.DnsEndPoint.Host;
             var port = context.DnsEndPoint.Port;
 
-            if (host.EndsWith(".i2p", StringComparison.OrdinalIgnoreCase))
+            if (IsI2pHost(host))
             {
                 if (UseSam) return await GetSamConnectionAsync(host, port, ct);
                 if (Socks5Proxy is not null) return await Socks5ConnectAsync(Socks5Proxy, host, port, ct);
@@ -925,31 +909,41 @@ public static class TrackerChecker
     {
         LogSocks($"连接 {proxy.Host}:{proxy.Port} → {destHost}:{destPort}");
 
-        // 修复：避免 DnsEndPoint 在 Socket.ConnectAsync 内部触发系统 DNS
-        IPAddress proxyIp;
-        if (IPAddress.TryParse(proxy.Host, out var parsed))
-        {
-            proxyIp = parsed;
-        }
+        IPAddress[] proxyAddresses;
+        if (IPAddress.TryParse(proxy.Host.Trim('[', ']'), out var literal))
+            proxyAddresses = new[] { literal };
         else
         {
-            try
-            {
-                var addrs = await ResolveAsync(proxy.Host, ct);
-                proxyIp = addrs.FirstOrDefault(a => a.AddressFamily == AddressFamily.InterNetwork)
-                          ?? addrs.FirstOrDefault()
-                          ?? throw new IOException($"cannot resolve SOCKS5 proxy {proxy.Host}");
-            }
+            try { proxyAddresses = await CachedLookupAsync(proxy.Host, ct); }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
             catch (Exception ex)
             {
                 throw new IOException($"cannot resolve SOCKS5 proxy {proxy.Host}: {ex.Message}", ex);
             }
         }
 
+        Exception? lastError = null;
+        foreach (var proxyIp in proxyAddresses)
+        {
+            ct.ThrowIfCancellationRequested();
+            try
+            {
+                return await Socks5ConnectAddressAsync(proxy, destHost, destPort, proxyIp, ct);
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+            catch (Exception ex) { lastError = ex; }
+        }
+
+        throw new IOException($"Unable to connect through SOCKS5 proxy {proxy.Host}:{proxy.Port}.", lastError);
+    }
+
+    private static async Task<Stream> Socks5ConnectAddressAsync(
+        Socks5Options proxy, string destHost, int destPort, IPAddress proxyIp, CancellationToken ct)
+    {
         var socket = new Socket(proxyIp.AddressFamily, SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };
         try
         {
-            await socket.ConnectAsync(new IPEndPoint(proxyIp, proxy.Port)).WaitAsync(ct);
+            await socket.ConnectAsync(new IPEndPoint(proxyIp, proxy.Port), ct);
             var stream = new NetworkStream(socket, ownsSocket: true);
 
             byte[] hello = string.IsNullOrEmpty(proxy.Username)
@@ -966,6 +960,8 @@ public static class TrackerChecker
                     throw new IOException("SOCKS requires auth but no credentials");
                 var user = Encoding.UTF8.GetBytes(proxy.Username);
                 var pass = Encoding.UTF8.GetBytes(proxy.Password ?? "");
+                if (user.Length is 0 or > 255 || pass.Length is 0 or > 255)
+                    throw new IOException("SOCKS username and password must each contain 1..255 UTF-8 bytes.");
                 var auth = new byte[3 + user.Length + pass.Length];
                 auth[0] = 0x01;
                 auth[1] = (byte)user.Length;
@@ -975,21 +971,40 @@ public static class TrackerChecker
                 await stream.WriteAsync(auth, ct);
                 var authReply = new byte[2];
                 await stream.ReadExactlyAsync(authReply, ct);
-                if (authReply[1] != 0x00) throw new IOException("SOCKS auth failed");
+                if (authReply[0] != 0x01 || authReply[1] != 0x00)
+                    throw new IOException("SOCKS auth failed");
             }
             else if (reply[1] != 0x00) throw new IOException($"SOCKS auth method not supported: {reply[1]}");
 
-            var hostBytes = Encoding.UTF8.GetBytes(destHost);
-            var req = new byte[4 + 1 + hostBytes.Length + 2];
-            req[0] = 0x05; req[1] = 0x01; req[2] = 0x00; req[3] = 0x03;
-            req[4] = (byte)hostBytes.Length;
-            hostBytes.CopyTo(req.AsSpan(5));
-            BinaryPrimitives.WriteUInt16BigEndian(req.AsSpan(5 + hostBytes.Length), (ushort)destPort);
+            byte[] addressBytes;
+            byte addressType;
+            if (IPAddress.TryParse(destHost.Trim('[', ']'), out var destinationIp))
+            {
+                addressBytes = destinationIp.GetAddressBytes();
+                addressType = destinationIp.AddressFamily == AddressFamily.InterNetwork ? (byte)0x01 : (byte)0x04;
+            }
+            else
+            {
+                var asciiHost = new IdnMapping().GetAscii(destHost.Trim('[', ']').TrimEnd('.'));
+                addressBytes = Encoding.ASCII.GetBytes(asciiHost);
+                if (addressBytes.Length is 0 or > 255)
+                    throw new IOException("SOCKS destination hostname must contain 1..255 ASCII bytes.");
+                addressType = 0x03;
+            }
+
+            var addressPrefix = addressType == 0x03 ? 1 : 0;
+            var req = new byte[4 + addressPrefix + addressBytes.Length + 2];
+            req[0] = 0x05; req[1] = 0x01; req[2] = 0x00; req[3] = addressType;
+            var offset = 4;
+            if (addressType == 0x03) req[offset++] = (byte)addressBytes.Length;
+            addressBytes.CopyTo(req.AsSpan(offset));
+            BinaryPrimitives.WriteUInt16BigEndian(req.AsSpan(offset + addressBytes.Length), (ushort)destPort);
             await stream.WriteAsync(req, ct);
 
             var resp = new byte[4];
             await stream.ReadExactlyAsync(resp, ct);
-            if (resp[0] != 0x05 || resp[1] != 0x00) throw new IOException($"SOCKS connect failed: {resp[1]}");
+            if (resp[0] != 0x05 || resp[1] != 0x00 || resp[2] != 0x00)
+                throw new IOException($"SOCKS connect failed: {resp[1]}");
 
             int addrLen = resp[3] switch
             {
@@ -1024,49 +1039,59 @@ public static class TrackerChecker
     // ==================================================================
     private static async Task<Stream> GetSamConnectionAsync(string host, int port, CancellationToken ct)
     {
-        if (SamConnCache.TryGetValue(host, out var cached))
-        {
-            LogSam($"复用 {host}");
-            return cached.Stream;
-        }
+        // Each SAM stream gets its own session and socket. Reusing one raw stream for
+        // concurrent HTTP connections can interleave independent tracker traffic.
+        if (!Uri.TryCreate($"tcp://{SamHost}", UriKind.Absolute, out var samUri) ||
+            string.IsNullOrWhiteSpace(samUri.Host) ||
+            !string.IsNullOrEmpty(samUri.UserInfo) ||
+            !string.IsNullOrEmpty(samUri.Query) ||
+            !string.IsNullOrEmpty(samUri.Fragment) ||
+            samUri.AbsolutePath != "/")
+            throw new IOException($"Invalid SAM endpoint: {SamHost}");
+        var samPort = samUri.IsDefaultPort ? 7656 : samUri.Port;
+        if (samPort is < 1 or > 65535)
+            throw new IOException($"Invalid SAM port in endpoint: {SamHost}");
 
-        var gate = SamGroups.GetOrAdd(host, _ => new SemaphoreSlim(1, 1));
-        await gate.WaitAsync(ct);
-        try
+        IPAddress[] addresses;
+        if (IPAddress.TryParse(samUri.Host.Trim('[', ']'), out var literal))
+            addresses = new[] { literal };
+        else
+            addresses = await CachedLookupAsync(samUri.Host, ct);
+
+        if (addresses.Length == 0)
+            throw new IOException($"Unable to resolve SAM endpoint {samUri.Host} through DoH.");
+
+        Exception? lastError = null;
+        foreach (var address in addresses)
         {
-            if (SamConnCache.TryGetValue(host, out cached))
+            var client = new TcpClient(address.AddressFamily) { NoDelay = true };
+            try
             {
-                LogSam($"复用(单飞) {host}");
-                return cached.Stream;
+                await client.ConnectAsync(address, samPort, ct);
+                var raw = client.GetStream();
+                var reader = new BufferedStream(raw);
+
+                await SamHelloAsync(reader, raw, ct);
+                var sessionId = $"tracker-{RandomInt(0, 1 << 30)}";
+                await SamCreateSessionAsync(reader, raw, sessionId, ct);
+                await SamStreamConnectAsync(reader, raw, sessionId, host, port, ct);
+
+                LogSam($"✓ {host}:{port} 已建立 via {samUri.Host}:{samPort}");
+                return reader;
             }
-
-            LogSam($"新建 {host}:{port} via {SamHost}");
-            var client = new TcpClient { NoDelay = true };
-
-            // ✅ 修复核心：将 SamHost（"host:port"）拆分为独立参数
-            // TcpClient.ConnectAsync 不存在只接受单个 string 的重载
-            var samHostParts = SamHost.Split(':', 2);
-            var samHostname = samHostParts[0];
-            var samPort = samHostParts.Length > 1 && int.TryParse(samHostParts[1], out var p) ? p : 7656;
-            await client.ConnectAsync(samHostname, samPort).WaitAsync(ct);
-
-            var raw = client.GetStream();
-            var reader = new BufferedStream(raw);
-
-            await SamHelloAsync(reader, raw, ct);
-            var sessionId = $"tracker-{RandomInt(0, 1 << 30)}";
-            await SamCreateSessionAsync(reader, raw, sessionId, ct);
-            await SamStreamConnectAsync(reader, raw, sessionId, host, port, ct);
-
-            var pooled = new SamPooledConn
+            catch (OperationCanceledException) when (ct.IsCancellationRequested)
             {
-                Client = client, Stream = raw, Reader = reader, Host = host,
-            };
-            SamConnCache[host] = pooled;
-            LogSam($"✓ {host}:{port} 已建立");
-            return raw;
+                client.Dispose();
+                throw;
+            }
+            catch (Exception ex)
+            {
+                lastError = ex;
+                client.Dispose();
+            }
         }
-        finally { gate.Release(); }
+
+        throw new IOException($"Unable to connect to SAM endpoint {SamHost}.", lastError);
     }
 
     private static async Task<string> ReadSamLineAsync(BufferedStream reader, CancellationToken ct)
@@ -1077,7 +1102,12 @@ public static class TrackerChecker
         {
             await reader.ReadExactlyAsync(buf, ct);
             if (buf[0] == (byte)'\n') break;
-            if (buf[0] != (byte)'\r') sb.Append((char)buf[0]);
+            if (buf[0] != (byte)'\r')
+            {
+                if (sb.Length >= 8192)
+                    throw new IOException("SAM response line exceeded 8192 bytes.");
+                sb.Append((char)buf[0]);
+            }
         }
         return sb.ToString();
     }
@@ -1087,7 +1117,8 @@ public static class TrackerChecker
         await raw.WriteAsync(Encoding.ASCII.GetBytes("HELLO VERSION MIN=3.0 MAX=3.0\n"), ct);
         await raw.FlushAsync(ct);
         var line = await ReadSamLineAsync(reader, ct);
-        if (!line.StartsWith("HELLO REPLY", StringComparison.Ordinal))
+        if (!line.StartsWith("HELLO REPLY", StringComparison.Ordinal) ||
+            !line.Contains("RESULT=OK", StringComparison.Ordinal))
             throw new IOException($"bad SAM hello reply: {line}");
     }
 
@@ -1117,31 +1148,37 @@ public static class TrackerChecker
     //  HTTP 检查
     // ==================================================================
     private static async Task<(bool Alive, long? Ping, bool HasIpv6Peers, string? Error)> CheckHttpAttemptAsync(
-        string trackerUrl, string infoHash, bool compact, bool ipv4Only, bool ipv6Only, string? hostPort,
+        string trackerUrl, string infoHash, bool compact, bool ipv4Only, bool ipv6Only,
         CancellationToken ct)
     {
         if (!Uri.TryCreate(trackerUrl, UriKind.Absolute, out var baseUri))
             return (false, null, false, "invalid url");
 
         var builder = new UriBuilder(baseUri);
-        if (!string.IsNullOrEmpty(hostPort))
-        {
-            var parts = hostPort.Split(':');
-            if (parts.Length == 2) { builder.Host = parts[0]; builder.Port = int.Parse(parts[1]); }
-            else builder.Host = hostPort;
-        }
 
         var query = HttpUtility.ParseQueryString(baseUri.Query);
-        var raw = InfoHashBytes(infoHash);
-        query["info_hash"] = raw is null ? "00000000000000000000" : Encoding.Latin1.GetString(raw);
+        query.Remove("info_hash");
         query["peer_id"] = PeerIdPrefix;
         query["port"] = "6881";
         query["uploaded"] = "0";
         query["downloaded"] = "0";
-        query["left"] = "0";
+        query["left"] = "1";
         query["compact"] = compact ? "1" : "0";
+        query["numwant"] = "0";
         query["event"] = "started";
         builder.Query = query.ToString();
+
+        // info_hash is an arbitrary 20-byte value, not UTF-8 text. Percent-encode
+        // each raw byte directly so high-bit bytes are not expanded or corrupted.
+        var rawInfoHash = InfoHashBytes(infoHash);
+        if (rawInfoHash is null)
+            return (false, null, false, "invalid 20-byte info hash");
+        var encodedInfoHash = string.Concat(rawInfoHash.Select(value =>
+            "%" + value.ToString("X2", CultureInfo.InvariantCulture)));
+        var existingQuery = builder.Query.TrimStart('?');
+        builder.Query = string.IsNullOrEmpty(existingQuery)
+            ? $"info_hash={encodedInfoHash}"
+            : $"{existingQuery}&info_hash={encodedInfoHash}";
 
         var family = ipv4Only ? "v4" : ipv6Only ? "v6" : "any";
         LogHttp($"{family} GET {builder.Uri}");
@@ -1155,6 +1192,10 @@ public static class TrackerChecker
         try
         {
             resp = await client.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
         }
         catch (Exception ex)
         {
@@ -1172,9 +1213,16 @@ public static class TrackerChecker
                 LogHttp($"429 {trackerUrl}");
                 if (resp.Headers.RetryAfter?.Delta is { } delta && delta > TimeSpan.Zero)
                 {
-                    try { await Task.Delay(delta, ct); } catch (OperationCanceledException) { }
+                    try { await Task.Delay(delta, ct); }
+                    catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
                 }
                 return (false, ping, false, "rate limited");
+            }
+
+            if (resp.StatusCode != HttpStatusCode.OK)
+            {
+                LogHttp($"✗ {family} {trackerUrl}: HTTP {(int)resp.StatusCode} {resp.StatusCode}");
+                return (false, ping, false, $"HTTP {(int)resp.StatusCode}");
             }
 
             byte[] body;
@@ -1192,6 +1240,10 @@ public static class TrackerChecker
                 }
                 body = ms.ToArray();
             }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested)
+            {
+                throw;
+            }
             catch (Exception ex)
             {
                 LogHttp($"✗ {family} {trackerUrl} read: {ex.Message}");
@@ -1206,9 +1258,7 @@ public static class TrackerChecker
 
             if (BdecodeSimple(body))
             {
-                foreach (var p in ExtractCompactPeers(body)) StorePeer(p);
                 var has6 = ResponseHasIpv6Peers(body);
-                if (has6) foreach (var p in ExtractCompact6Peers(body)) StorePeer(p);
                 LogHttp($"✓ {family} {trackerUrl} {ping}ms{(has6 ? " +v6peers" : "")}");
                 return (true, ping, has6, null);
             }
@@ -1233,35 +1283,9 @@ public static class TrackerChecker
             if (!lease.IsAcquired) return (false, null, false, "rate limited");
         }
 
-        var u = new Uri(trackerUrl);
-        var scheme = u.Scheme.ToLowerInvariant();
-        var host = u.Host;
-        var originalPort = u.IsDefaultPort ? null : u.Port.ToString();
-        var isI2P = host.EndsWith(".i2p", StringComparison.OrdinalIgnoreCase);
-
-        var ports = new List<string?>();
-        if (!string.IsNullOrEmpty(originalPort)) ports.Add(originalPort);
-        if (scheme == "http") ports.Add("80");
-        else if (scheme == "https") ports.Add("443");
-        if (isI2P) { ports.Add("80"); ports.Add("443"); }
-        ports.Add(null);
-
-        var seen = new HashSet<string>();
-        foreach (var port in ports)
-        {
-            string? hostPort;
-            if (port is not null) hostPort = $"{host}:{port}";
-            else if (IPAddress.TryParse(host, out var ip) && ip.AddressFamily == AddressFamily.InterNetworkV6)
-                hostPort = $"[{host}]";
-            else hostPort = host;
-
-            if (!seen.Add(hostPort ?? host)) continue;
-            var (alive, ping, has6, _) = await CheckHttpAttemptAsync(
-                trackerUrl, infoHash, compact, ipv4Only, ipv6Only, hostPort, ct);
-            if (alive) return (true, ping, has6, null);
-        }
-
-        return (false, null, false, "all ports failed");
+        // A tracker URL's explicit port is authoritative. Never probe unrelated
+        // fallback ports and report a different endpoint as the configured tracker.
+        return await CheckHttpAttemptAsync(trackerUrl, infoHash, compact, ipv4Only, ipv6Only, ct);
     }
 
     public static async Task<(string Status, long? Ping, bool? V4, bool? V6)> CheckHttpAsync(
@@ -1323,75 +1347,161 @@ public static class TrackerChecker
         return indicators.Any(ind => lower.Contains(ind));
     }
 
-    private static bool BdecodeSimple(ReadOnlySpan<byte> data)
+    internal static bool BdecodeSimple(ReadOnlySpan<byte> data)
     {
-        if (data.Length == 0 || data[0] != (byte)'d') return false;
-        var s = Encoding.Latin1.GetString(data);
-        return s.Contains("interval") || s.Contains("peers") || s.Contains("failure reason");
+        if (data.Length < 2 || data[0] != (byte)'d') return false;
+
+        var pos = 1;
+        var hasInterval = false;
+        var hasPeers = false;
+        var hasFailureReason = false;
+
+        while (pos < data.Length && data[pos] != (byte)'e')
+        {
+            if (!TryReadBencodeString(data, ref pos, out var key) || pos >= data.Length)
+                return false;
+
+            if (key.SequenceEqual("failure reason"u8))
+            {
+                hasFailureReason = true;
+                if (!SkipBencodeValue(data, ref pos, 0)) return false;
+                continue;
+            }
+
+            if (key.SequenceEqual("interval"u8))
+            {
+                if (!TryReadBencodeInteger(data, ref pos, out var interval) || interval <= 0)
+                    return false;
+                hasInterval = true;
+                continue;
+            }
+
+            if (key.SequenceEqual("peers"u8))
+            {
+                if (char.IsAsciiDigit((char)data[pos]))
+                {
+                    if (!TryReadBencodeString(data, ref pos, out var peers) || peers.Length % 6 != 0)
+                        return false;
+                }
+                else if (data[pos] == (byte)'l')
+                {
+                    if (!SkipBencodeValue(data, ref pos, 0)) return false;
+                }
+                else return false;
+                hasPeers = true;
+                continue;
+            }
+
+            if (key.SequenceEqual("peers6"u8))
+            {
+                if (!char.IsAsciiDigit((char)data[pos]) ||
+                    !TryReadBencodeString(data, ref pos, out var peers6) || peers6.Length % 18 != 0)
+                    return false;
+                hasPeers = true;
+                continue;
+            }
+
+            if (!SkipBencodeValue(data, ref pos, 0))
+                return false;
+        }
+
+        // A failure reason is an explicit tracker rejection, never an ALIVE response.
+        return !hasFailureReason && hasInterval && hasPeers &&
+               pos == data.Length - 1 && data[pos] == (byte)'e';
     }
 
-    private static List<string> ExtractCompactPeers(ReadOnlySpan<byte> data)
+    private static bool TryReadBencodeInteger(ReadOnlySpan<byte> data, ref int pos, out long value)
     {
-        var result = new List<string>();
-        var idx = data.IndexOf("5:peers"u8);
-        if (idx < 0) return result;
-        var rest = data[(idx + 7)..];
-        if (!TryReadBencodeLength(rest, out var length, out var consumed)) return result;
-        if (length % 6 != 0 || length == 0 || consumed + length > rest.Length) return result;
-
-        var peerBytes = rest.Slice(consumed, length);
-        for (int j = 0; j < length; j += 6)
-        {
-            var ip = $"{peerBytes[j]}.{peerBytes[j + 1]}.{peerBytes[j + 2]}.{peerBytes[j + 3]}";
-            var port = BinaryPrimitives.ReadUInt16BigEndian(peerBytes[(j + 4)..]);
-            result.Add($"{ip}:{port}");
-        }
-        return result;
+        value = 0;
+        if (pos >= data.Length || data[pos] != (byte)'i') return false;
+        var end = data[(pos + 1)..].IndexOf((byte)'e');
+        if (end < 0) return false;
+        var number = data.Slice(pos + 1, end);
+        if (number.Length == 0 || number[0] == (byte)'+' ||
+            !long.TryParse(Encoding.ASCII.GetString(number), NumberStyles.AllowLeadingSign,
+                CultureInfo.InvariantCulture, out value))
+            return false;
+        pos += end + 2;
+        return true;
     }
 
-    private static List<string> ExtractCompact6Peers(ReadOnlySpan<byte> data)
+    private static bool TryReadBencodeString(ReadOnlySpan<byte> data, ref int pos, out ReadOnlySpan<byte> value)
     {
-        var result = new List<string>();
-        var idx = data.IndexOf("6:peers6"u8);
-        if (idx < 0) return result;
-        var rest = data[(idx + 8)..];
-        if (!TryReadBencodeLength(rest, out var length, out var consumed)) return result;
-        if (length % 18 != 0 || length == 0 || consumed + length > rest.Length) return result;
+        value = default;
+        var start = pos;
+        while (pos < data.Length && data[pos] is >= (byte)'0' and <= (byte)'9')
+            pos++;
 
-        var peerBytes = rest.Slice(consumed, length);
-        for (int j = 0; j < length; j += 18)
+        if (pos == start || pos >= data.Length || data[pos] != (byte)':')
+            return false;
+        if (!int.TryParse(Encoding.ASCII.GetString(data[start..pos]), out var length) || length < 0)
+            return false;
+
+        pos++;
+        if (length > data.Length - pos)
+            return false;
+        value = data.Slice(pos, length);
+        pos += length;
+        return true;
+    }
+
+    private static bool SkipBencodeValue(ReadOnlySpan<byte> data, ref int pos, int depth)
+    {
+        if (pos >= data.Length || depth > 64) return false;
+
+        switch (data[pos])
         {
-            var ip = new IPAddress(peerBytes.Slice(j, 16));
-            var port = BinaryPrimitives.ReadUInt16BigEndian(peerBytes[(j + 16)..]);
-            result.Add($"[{ip}]:{port}");
+            case (byte)'i':
+            {
+                var end = data[(pos + 1)..].IndexOf((byte)'e');
+                if (end < 0) return false;
+                var number = data.Slice(pos + 1, end);
+                if (number.Length == 0 || !long.TryParse(Encoding.ASCII.GetString(number), out _))
+                    return false;
+                pos += end + 2;
+                return true;
+            }
+            case (byte)'l':
+            {
+                pos++;
+                while (pos < data.Length && data[pos] != (byte)'e')
+                    if (!SkipBencodeValue(data, ref pos, depth + 1)) return false;
+                if (pos >= data.Length) return false;
+                pos++;
+                return true;
+            }
+            case (byte)'d':
+            {
+                pos++;
+                while (pos < data.Length && data[pos] != (byte)'e')
+                {
+                    if (!TryReadBencodeString(data, ref pos, out _)) return false;
+                    if (!SkipBencodeValue(data, ref pos, depth + 1)) return false;
+                }
+                if (pos >= data.Length) return false;
+                pos++;
+                return true;
+            }
+            default:
+                return TryReadBencodeString(data, ref pos, out _);
         }
-        return result;
     }
 
     private static bool ResponseHasIpv6Peers(ReadOnlySpan<byte> data)
     {
-        var idx = data.IndexOf("6:peers6"u8);
-        if (idx < 0) return false;
-        var rest = data[(idx + 8)..];
-        if (!TryReadBencodeLength(rest, out var length, out var consumed)) return false;
-        return length % 18 == 0 && length > 0 && consumed + length <= rest.Length;
-    }
-
-    private static bool TryReadBencodeLength(ReadOnlySpan<byte> span, out int length, out int consumed)
-    {
-        length = 0; consumed = 0;
-        var colon = span.IndexOf((byte)':');
-        if (colon <= 0) return false;
-        if (!int.TryParse(Encoding.ASCII.GetString(span[..colon]), out length)) return false;
-        consumed = colon + 1;
-        return true;
-    }
-
-    private static void StorePeer(string peer)
-    {
-        if (Volatile.Read(ref _peersCollectorCnt) >= MaxPeersCollector) return;
-        if (PeersCollector.TryAdd(peer, 0))
-            Interlocked.Increment(ref _peersCollectorCnt);
+        if (data.Length < 2 || data[0] != (byte)'d') return false;
+        var pos = 1;
+        while (pos < data.Length && data[pos] != (byte)'e')
+        {
+            if (!TryReadBencodeString(data, ref pos, out var key)) return false;
+            if (key.SequenceEqual("peers6"u8))
+            {
+                if (!TryReadBencodeString(data, ref pos, out var peers6)) return false;
+                return peers6.Length > 0 && peers6.Length % 18 == 0;
+            }
+            if (!SkipBencodeValue(data, ref pos, 0)) return false;
+        }
+        return false;
     }
 
     // ==================================================================
@@ -1408,26 +1518,41 @@ public static class TrackerChecker
         IPAddress[] ips;
         try
         {
-            if (IPAddress.TryParse(host, out var literal))
+            if (IPAddress.TryParse(host.Trim('[', ']'), out var literal))
                 ips = new[] { literal };
             else
                 ips = await CachedLookupAsync(host, ct);
         }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
         catch (Exception ex)
         {
             LogUdp($"✗ {trackerUrl} DNS: {ex.Message}");
             return (false, null, false, ex.Message);
         }
 
-        var addr = ips.FirstOrDefault(ip =>
-            ipv6Only ? ip.AddressFamily == AddressFamily.InterNetworkV6 :
-            ip.AddressFamily == AddressFamily.InterNetwork);
-        if (addr is null)
+        var candidates = ips.Where(ip => ipv6Only
+            ? ip.AddressFamily == AddressFamily.InterNetworkV6
+            : ip.AddressFamily == AddressFamily.InterNetwork).ToArray();
+        if (candidates.Length == 0)
         {
             LogUdp($"✗ {trackerUrl} 无合适 IP（{string.Join(",", ips.Select(i => i.ToString()))}）");
             return (false, null, false, "no suitable IP");
         }
 
+        (bool Alive, long? Ping, bool HasIpv6Peers, string? Error) last =
+            (false, null, false, "all resolved addresses failed");
+        foreach (var address in candidates)
+        {
+            ct.ThrowIfCancellationRequested();
+            last = await CheckUdpAddressAsync(trackerUrl, infoHash, address, port, ipv6Only, ct);
+            if (last.Alive) return last;
+        }
+        return last;
+    }
+
+    private static async Task<(bool Alive, long? Ping, bool HasIpv6Peers, string? Error)> CheckUdpAddressAsync(
+        string trackerUrl, string infoHash, IPAddress addr, string port, bool ipv6Only, CancellationToken ct)
+    {
         using var udp = new UdpClient(addr.AddressFamily);
         try { udp.Connect(addr, int.Parse(port)); }
         catch (Exception ex)
@@ -1447,6 +1572,10 @@ public static class TrackerChecker
         BinaryPrimitives.WriteUInt32BigEndian(connReq.AsSpan(12), transConnect);
 
         try { await udp.SendAsync(connReq, ct); }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
         catch (Exception ex)
         {
             LogUdp($"✗ {trackerUrl} send connect: {ex.Message}");
@@ -1459,6 +1588,10 @@ public static class TrackerChecker
             using var recvCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
             recvCts.CancelAfter(DefaultTimeout);
             connResp = await udp.ReceiveAsync(recvCts.Token);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
         }
         catch (Exception ex)
         {
@@ -1481,7 +1614,9 @@ public static class TrackerChecker
         }
         var connectionId = BinaryPrimitives.ReadUInt64BigEndian(connSpan[8..]);
 
-        var ih = InfoHashBytes(infoHash) ?? RandomNumberGenerator.GetBytes(20);
+        var ih = InfoHashBytes(infoHash);
+        if (ih is null)
+            return (false, null, false, "invalid 20-byte info hash");
         var transAnnounce = (uint)Random.Shared.NextInt64(0, uint.MaxValue);
         var annReq = new byte[98];
         BinaryPrimitives.WriteUInt64BigEndian(annReq, connectionId);
@@ -1489,13 +1624,18 @@ public static class TrackerChecker
         BinaryPrimitives.WriteUInt32BigEndian(annReq.AsSpan(12), transAnnounce);
         ih.CopyTo(annReq, 16);
         Encoding.ASCII.GetBytes(PeerIdPrefix).CopyTo(annReq, 36);
+        BinaryPrimitives.WriteUInt64BigEndian(annReq.AsSpan(64), 1); // left: keep the test peer incomplete
         BinaryPrimitives.WriteUInt32BigEndian(annReq.AsSpan(80), 2);
         BinaryPrimitives.WriteUInt32BigEndian(annReq.AsSpan(84), 0);
         BinaryPrimitives.WriteUInt32BigEndian(annReq.AsSpan(88), 0);
-        BinaryPrimitives.WriteUInt32BigEndian(annReq.AsSpan(92), uint.MaxValue);
+        BinaryPrimitives.WriteUInt32BigEndian(annReq.AsSpan(92), 0);
         BinaryPrimitives.WriteUInt16BigEndian(annReq.AsSpan(96), 6881);
 
         try { await udp.SendAsync(annReq, ct); }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
         catch (Exception ex)
         {
             LogUdp($"✗ {trackerUrl} send announce: {ex.Message}");
@@ -1509,6 +1649,10 @@ public static class TrackerChecker
             recvCts.CancelAfter(DefaultTimeout);
             annResp = await udp.ReceiveAsync(recvCts.Token);
         }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
         catch (Exception ex)
         {
             LogUdp($"✗ {trackerUrl} announce timeout: {ex.Message}");
@@ -1519,25 +1663,62 @@ public static class TrackerChecker
         var ping = start.ElapsedMilliseconds;
 
         var respSpan = annResp.Buffer.AsSpan();
-        if (respSpan.Length < 20)
+        if (!TryValidateUdpAnnounceResponse(respSpan, transAnnounce, out var validationError))
         {
-            LogUdp($"✗ {trackerUrl} announce response too short");
-            return (false, ping, false, "announce response too short");
-        }
-        var act = BinaryPrimitives.ReadUInt32BigEndian(respSpan);
-        var tr = BinaryPrimitives.ReadUInt32BigEndian(respSpan[4..]);
-        if (!((act == 1 && tr == transAnnounce) || act == 3))
-        {
-            LogUdp($"✗ {trackerUrl} announce action invalid (act={act}, tr={tr})");
-            return (false, ping, false, "invalid announce action");
+            LogUdp($"✗ {trackerUrl} invalid announce response: {validationError}");
+            return (false, ping, false, validationError);
         }
 
-        var has6 = ResponseHasIpv6Peers(respSpan);
-        if (has6) foreach (var p in ExtractCompact6Peers(respSpan)) StorePeer(p);
-        foreach (var p in ExtractCompactPeers(respSpan)) StorePeer(p);
+        const bool has6 = false; // UDP announce responses carry IPv4 compact peers only.
 
         LogUdp($"✓ {trackerUrl} {ping}ms{(has6 ? " +v6peers" : "")}");
         return (true, ping, has6, null);
+    }
+
+    internal static bool TryValidateUdpAnnounceResponse(
+        ReadOnlySpan<byte> response, uint expectedTransaction, out string? error)
+    {
+        error = null;
+        if (response.Length < 8)
+        {
+            error = "announce response too short";
+            return false;
+        }
+
+        var action = BinaryPrimitives.ReadUInt32BigEndian(response);
+        var transaction = BinaryPrimitives.ReadUInt32BigEndian(response[4..]);
+        if (transaction != expectedTransaction)
+        {
+            error = "announce transaction mismatch";
+            return false;
+        }
+
+        if (action == 3)
+        {
+            error = $"tracker error: {Encoding.UTF8.GetString(response[8..])}";
+            return false;
+        }
+        if (action != 1)
+        {
+            error = $"invalid announce action: {action}";
+            return false;
+        }
+        if (response.Length < 20)
+        {
+            error = "announce response too short";
+            return false;
+        }
+        if (BinaryPrimitives.ReadUInt32BigEndian(response[8..]) == 0)
+        {
+            error = "announce interval must be positive";
+            return false;
+        }
+        if ((response.Length - 20) % 6 != 0)
+        {
+            error = "malformed compact IPv4 peer payload";
+            return false;
+        }
+        return true;
     }
 
     private static async Task<(bool Alive, long? Ping, bool HasIpv6Peers, string? Error)> CheckUdpWithFamilyAsync(
@@ -1550,22 +1731,9 @@ public static class TrackerChecker
         }
 
         var u = new Uri(trackerUrl);
-        var originalPort = u.IsDefaultPort ? null : u.Port.ToString();
-        var ports = new List<string?>();
-        if (!string.IsNullOrEmpty(originalPort)) ports.Add(originalPort);
-        ports.Add("6969");
-        ports.Add("1337");
-        if (!string.IsNullOrEmpty(originalPort) && originalPort != "6969" && originalPort != "1337")
-            ports.Add(originalPort);
-
-        var seen = new HashSet<string>();
-        foreach (var port in ports)
-        {
-            if (port is null || !seen.Add(port)) continue;
-            var (alive, ping, has6, _) = await CheckUdpAttemptAsync(trackerUrl, infoHash, ipv6Only, port, ct);
-            if (alive) return (true, ping, has6, null);
-        }
-        return (false, null, false, "all UDP ports failed");
+        // UDP tracker ports are part of the tracker URL and must not be guessed.
+        var port = u.IsDefaultPort ? "6969" : u.Port.ToString();
+        return await CheckUdpAttemptAsync(trackerUrl, infoHash, ipv6Only, port, ct);
     }
 
     public static async Task<(string Status, long? Ping, bool? V4, bool? V6)> CheckUdpAsync(
@@ -1599,7 +1767,7 @@ public static class TrackerChecker
     //  WSS 检查
     // ==================================================================
     private static async Task<(bool Alive, long? Ping, string? Error)> CheckWssWithFamilyAsync(
-        string trackerUrl, bool ipv4Only, bool ipv6Only, CancellationToken ct)
+        string trackerUrl, string infoHash, bool ipv4Only, bool ipv6Only, CancellationToken ct)
     {
         if (RateLimiter is not null)
         {
@@ -1609,18 +1777,15 @@ public static class TrackerChecker
 
         var family = ipv4Only ? "v4" : ipv6Only ? "v6" : "any";
         var uri = new Uri(trackerUrl);
+
+        // Always route WebSocket handshakes through the custom handler. The default
+        // ClientWebSocket path would bypass the mandatory DoH resolver and use OS DNS.
+        using var invoker = new HttpMessageInvoker(
+            CreateHandler(ipv4Only, ipv6Only), disposeHandler: true);
         using var ws = new ClientWebSocket();
-        ws.Options.SetRequestHeader("User-Agent", "qBittorrent/4.6.0");
-        ws.Options.AddSubProtocol("binary");
+        ws.Options.SetRequestHeader("User-Agent", "WebTorrent/1.0");
         if (InsecureSkip)
             ws.Options.RemoteCertificateValidationCallback = (_, _, _, _) => true;
-
-        HttpMessageInvoker? invoker = null;
-        if (Socks5Proxy is not null || (uri.Host.EndsWith(".i2p", StringComparison.OrdinalIgnoreCase) && UseSam))
-        {
-            var handler = CreateHandler(ipv4Only, ipv6Only);
-            invoker = new HttpMessageInvoker(handler, disposeHandler: true);
-        }
 
         LogWss($"{family} {trackerUrl}");
         var sw = Stopwatch.StartNew();
@@ -1628,28 +1793,114 @@ public static class TrackerChecker
         {
             using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
             cts.CancelAfter(DefaultTimeout);
-            if (invoker is not null) await ws.ConnectAsync(uri, invoker, cts.Token);
-            else await ws.ConnectAsync(uri, cts.Token);
+            await ws.ConnectAsync(uri, invoker, cts.Token);
+
+            var announce = new
+            {
+                action = "announce",
+                info_hash = infoHash,
+                peer_id = PeerIdPrefix,
+                port = 6881,
+                uploaded = 0L,
+                downloaded = 0L,
+                left = 1L,
+                numwant = 0,
+                @event = "started",
+            };
+            var request = JsonSerializer.SerializeToUtf8Bytes(announce);
+            await ws.SendAsync(new ArraySegment<byte>(request), WebSocketMessageType.Text, true, cts.Token);
+
+            using var response = new MemoryStream();
+            var buffer = new byte[8192];
+            while (true)
+            {
+                var received = await ws.ReceiveAsync(new ArraySegment<byte>(buffer), cts.Token);
+                if (received.MessageType == WebSocketMessageType.Close)
+                    throw new IOException("tracker closed WebSocket before announce response");
+                if (received.MessageType != WebSocketMessageType.Text)
+                    throw new InvalidDataException("WebSocket tracker response must be a text JSON message");
+                if (response.Length + received.Count > 64 * 1024)
+                    throw new InvalidDataException("WebSocket tracker response exceeded 64 KiB");
+                response.Write(buffer, 0, received.Count);
+                if (received.EndOfMessage) break;
+            }
+
+            var responseBytes = response.ToArray();
+            if (!TryValidateWebSocketAnnounceResponse(responseBytes, out var responseError))
+                throw new InvalidDataException(responseError ?? "invalid WebSocket announce response");
             sw.Stop();
-            LogWss($"✓ {family} {trackerUrl} {sw.ElapsedMilliseconds}ms");
+            LogWss($"✓ {family} {trackerUrl} announce {sw.ElapsedMilliseconds}ms");
             return (true, sw.ElapsedMilliseconds, null);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
         }
         catch (Exception ex)
         {
             LogWss($"✗ {family} {trackerUrl}: {ex.Message}");
             return (false, null, ex.Message);
         }
-        finally { invoker?.Dispose(); }
+    }
+
+    internal static bool TryValidateWebSocketAnnounceResponse(byte[] payload, out string? error)
+    {
+        error = null;
+        try
+        {
+            using var document = JsonDocument.Parse(payload);
+            var root = document.RootElement;
+            if (root.ValueKind != JsonValueKind.Object)
+            {
+                error = "WebSocket announce response must be a JSON object";
+                return false;
+            }
+
+            if (root.TryGetProperty("action", out var action) &&
+                action.ValueKind == JsonValueKind.String &&
+                !string.Equals(action.GetString(), "announce", StringComparison.OrdinalIgnoreCase))
+            {
+                error = $"unexpected WebSocket tracker action: {action.GetString()}";
+                return false;
+            }
+
+            if (root.TryGetProperty("failure reason", out var failure) ||
+                root.TryGetProperty("failure_reason", out failure) ||
+                root.TryGetProperty("error", out failure))
+            {
+                error = $"tracker error: {failure}";
+                return false;
+            }
+
+            var hasInterval = root.TryGetProperty("interval", out var interval) &&
+                              interval.ValueKind == JsonValueKind.Number &&
+                              interval.TryGetInt32(out var seconds) && seconds > 0;
+            var hasPeers = root.TryGetProperty("peers", out var peers) &&
+                           peers.ValueKind is JsonValueKind.Array or JsonValueKind.String;
+            var hasPeers6 = root.TryGetProperty("peers6", out var peers6) &&
+                            peers6.ValueKind is JsonValueKind.Array or JsonValueKind.String;
+            if (!hasInterval && !hasPeers && !hasPeers6)
+            {
+                error = "WebSocket JSON does not contain interval or peer data";
+                return false;
+            }
+            return true;
+        }
+        catch (JsonException ex)
+        {
+            error = $"invalid WebSocket tracker JSON: {ex.Message}";
+            return false;
+        }
     }
 
     public static async Task<(string Status, long? Ping, bool? V4, bool? V6)> CheckWssAsync(
-        string trackerUrl, CancellationToken ct)
+        string trackerUrl, string infoHash, CancellationToken ct)
     {
-        var (alive4, ping4, _) = await CheckWssWithFamilyAsync(trackerUrl, true, false, ct);
+        var (alive4, ping4, _) = await CheckWssWithFamilyAsync(trackerUrl, infoHash, true, false, ct);
         var has4 = alive4;
         long? bestPing = has4 ? ping4 : null;
 
-        var (alive6, ping6, _) = await CheckWssWithFamilyAsync(trackerUrl, false, true, ct);
+        var (alive6, ping6, _) = await CheckWssWithFamilyAsync(trackerUrl, infoHash, false, true, ct);
         var has6 = alive6;
         if (has6 && (bestPing is null || ping6 < bestPing)) bestPing = ping6;
 
@@ -1667,6 +1918,9 @@ public static class TrackerChecker
     // ==================================================================
     public static async Task<CheckResult> ValidateTrackerAsync(string trackerUrl, int maxAttempts, CancellationToken ct)
     {
+        if (maxAttempts is < 1 or > 11)
+            throw new ArgumentOutOfRangeException(nameof(maxAttempts), "范围必须为 1..11");
+
         CheckResult last = new(trackerUrl, StatusInvalid, null, null, null);
         for (int attempt = 0; attempt < maxAttempts; attempt++)
         {
@@ -1693,7 +1947,7 @@ public static class TrackerChecker
                         (status, ping, v4, v6) = await CheckUdpAsync(trackerUrl, infoHash, ct);
                         break;
                     case "ws" or "wss":
-                        (status, ping, v4, v6) = await CheckWssAsync(trackerUrl, ct);
+                        (status, ping, v4, v6) = await CheckWssAsync(trackerUrl, infoHash, ct);
                         break;
                     default:
                         status = StatusInvalid;
@@ -1762,10 +2016,13 @@ public static class TrackerChecker
         return result;
     }
 
+    private static bool IsI2pHost(string host) =>
+        host.TrimEnd('.').EndsWith(".i2p", StringComparison.OrdinalIgnoreCase);
+
     public static string GetProtocolFromUrl(string raw)
     {
-        if (raw.EndsWith(".i2p", StringComparison.OrdinalIgnoreCase)) return "i2p";
         if (!Uri.TryCreate(raw, UriKind.Absolute, out var u)) return "unknown";
+        if (IsI2pHost(u.Host)) return "i2p";
         var scheme = u.Scheme.ToLowerInvariant();
         return scheme is "ws" or "wss" ? "ws" : scheme;
     }
@@ -1773,57 +2030,66 @@ public static class TrackerChecker
     // ==================================================================
     //  并发调度
     // ==================================================================
-    public static async Task PreResolveDnsAsync(List<string> trackers)
+    public static async Task PreResolveDnsAsync(List<string> trackers, CancellationToken ct)
     {
         if (trackers.Count == 0) return;
-
         LogDns($"预解析 {trackers.Count} 个 host");
-
-        using var sem = new SemaphoreSlim(200);
+        using var sem = new SemaphoreSlim(200, 200);
         var tasks = new List<Task>(trackers.Count);
-
-        foreach (var rawUrl in trackers)
+        try
         {
-            await sem.WaitAsync();
-            tasks.Add(Task.Run(async () =>
+            foreach (var rawUrl in trackers)
             {
-                try
-                {
-                    if (!Uri.TryCreate(rawUrl, UriKind.Absolute, out var u)) return;
-                    var host = u.Host;
-                    if (string.IsNullOrEmpty(host)) return;
-                    if (host.EndsWith(".i2p", StringComparison.OrdinalIgnoreCase))
-                    {
-                        LogDns($"{host} 是 i2p，跳过预解析");
-                        return;
-                    }
-                    if (GetDns(host, out _)) return;
-
-                    // 预解析给更宽裕的超时（30s），避免批量解析大量 host 时批量失败
-                    using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
-                    try { await CachedLookupAsync(host, cts.Token); }
-                    catch (Exception ex) { LogWarn($"预解析 {host} 失败: {ex.Message}"); }
-                }
-                finally { sem.Release(); }
-            }));
+                await sem.WaitAsync(ct);
+                tasks.Add(ResolveOneAsync(rawUrl));
+            }
         }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            // Drain the tasks that were already scheduled below.
+        }
+
+        // Even when the global token is cancelled while queuing work, observe every
+        // resolver task already started before returning.
         await Task.WhenAll(tasks);
+        ct.ThrowIfCancellationRequested();
         LogDns($"预解析完成（{trackers.Count} 个 host）");
+
+        async Task ResolveOneAsync(string rawUrl)
+        {
+            try
+            {
+                ct.ThrowIfCancellationRequested();
+                if (!Uri.TryCreate(rawUrl, UriKind.Absolute, out var u)) return;
+                var host = u.Host;
+                if (string.IsNullOrEmpty(host) || host.EndsWith(".i2p", StringComparison.OrdinalIgnoreCase)) return;
+                if (GetDns(host, out _)) return;
+                using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                timeout.CancelAfter(TimeSpan.FromSeconds(30));
+                try { await CachedLookupAsync(host, timeout.Token); }
+                catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+                catch (OperationCanceledException) { LogWarn($"预解析 {host} 超时"); }
+                catch (Exception ex) { LogWarn($"预解析 {host} 失败: {ex.Message}"); }
+            }
+            finally { sem.Release(); }
+        }
     }
 
     public static async Task<List<CheckResult>> RunChecksAsync(
         List<string> trackers, int workers, int retries, CancellationToken ct)
     {
         if (trackers.Count == 0) return new List<CheckResult>();
+        if (workers is < 1 or > 4096) throw new ArgumentOutOfRangeException(nameof(workers));
+        if (retries is < 0 or > 10) throw new ArgumentOutOfRangeException(nameof(retries));
 
         LogBoot($"启动检查池: {trackers.Count} tracker, {workers} worker");
-
         var resultChannel = Channel.CreateUnbounded<CheckResult>(
             new UnboundedChannelOptions { SingleReader = true });
-        var taskChannel = Channel.CreateBounded<string>(new BoundedChannelOptions(workers * 2)
+        var taskChannel = Channel.CreateBounded<string>(new BoundedChannelOptions(Math.Max(1, workers * 2))
         {
             FullMode = BoundedChannelFullMode.Wait,
             SingleWriter = true,
+            SingleReader = false,
         });
 
         var workerTasks = new Task[workers];
@@ -1831,33 +2097,50 @@ public static class TrackerChecker
         {
             workerTasks[i] = Task.Run(async () =>
             {
-                await foreach (var url in taskChannel.Reader.ReadAllAsync(ct))
+                try
                 {
-                    if (ct.IsCancellationRequested) break;
-                    var res = await ValidateTrackerAsync(url, retries + 1, ct);
-                    await resultChannel.Writer.WriteAsync(res, ct);
+                    await foreach (var url in taskChannel.Reader.ReadAllAsync(ct))
+                    {
+                        ct.ThrowIfCancellationRequested();
+                        try
+                        {
+                            var result = await ValidateTrackerAsync(url, retries + 1, ct);
+                            await resultChannel.Writer.WriteAsync(result, CancellationToken.None);
+                        }
+                        catch (OperationCanceledException) when (ct.IsCancellationRequested) { break; }
+                        catch (Exception ex)
+                        {
+                            LogErr($"worker failed for {url}: {ex.Message}");
+                            await resultChannel.Writer.WriteAsync(
+                                new CheckResult(url, StatusDead, null, null, null), CancellationToken.None);
+                        }
+                    }
                 }
-            }, ct);
+                catch (OperationCanceledException) when (ct.IsCancellationRequested) { }
+            }, CancellationToken.None);
         }
 
-        _ = Task.Run(async () =>
+        var producerTask = Task.Run(async () =>
         {
             try
             {
                 foreach (var url in trackers)
                     await taskChannel.Writer.WriteAsync(url, ct);
             }
-            catch (OperationCanceledException) { }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested) { }
             finally { taskChannel.Writer.TryComplete(); }
-        }, ct);
+        }, CancellationToken.None);
 
-        try { await Task.WhenAll(workerTasks); }
-        catch (OperationCanceledException) { }
-        finally { resultChannel.Writer.TryComplete(); }
+        try { await Task.WhenAll(workerTasks.Append(producerTask)); }
+        finally
+        {
+            taskChannel.Writer.TryComplete();
+            resultChannel.Writer.TryComplete();
+        }
 
         var results = new List<CheckResult>();
-        await foreach (var r in resultChannel.Reader.ReadAllAsync(CancellationToken.None))
-            results.Add(r);
+        await foreach (var result in resultChannel.Reader.ReadAllAsync(CancellationToken.None))
+            results.Add(result);
         return results;
     }
 
@@ -1891,12 +2174,21 @@ public static class TrackerChecker
 
     private static async Task SaveHistoryAsync(string path, Dictionary<string, TrackerHistory> hist)
     {
-        await using var writer = new StreamWriter(path);
-        foreach (var kv in hist.OrderBy(kv => kv.Key, StringComparer.Ordinal))
+        var tempPath = path + ".tmp";
+        try
         {
-            var h = kv.Value;
-            await writer.WriteLineAsync($"{kv.Key}\t{h.Checks}\t{h.AliveChecks}\t{h.FirstSeenTs}\t{h.FirstAliveTs}\t{h.LastSeenTs}\t{h.LastAliveTs}\t{h.StreakAliveStartTs}");
+            await using (var writer = new StreamWriter(tempPath, false, new UTF8Encoding(false)))
+            {
+                foreach (var kv in hist.OrderBy(kv => kv.Key, StringComparer.Ordinal))
+                {
+                    var h = kv.Value;
+                    await writer.WriteLineAsync($"{kv.Key}\t{h.Checks}\t{h.AliveChecks}\t{h.FirstSeenTs}\t{h.FirstAliveTs}\t{h.LastSeenTs}\t{h.LastAliveTs}\t{h.StreakAliveStartTs}");
+                }
+                await writer.FlushAsync();
+            }
+            File.Move(tempPath, path, true);
         }
+        finally { if (File.Exists(tempPath)) File.Delete(tempPath); }
     }
 
     private static void UpdateHistory(
@@ -2005,7 +2297,8 @@ public static class TrackerChecker
 
         var txtFiles = new Dictionary<string, List<string>>
         {
-            ["tracker_all.txt"] = allEntries.Keys.OrderBy(x => x, StringComparer.Ordinal).ToList(),
+            ["tracker_all.txt"] = allTrackers.Distinct(StringComparer.OrdinalIgnoreCase)
+                .OrderBy(x => x, StringComparer.Ordinal).ToList(),
             ["trackers_best.txt"] = aliveList,
             ["trackers_best_http.txt"] = SortUnique(aliveHttp),
             ["trackers_best_https.txt"] = SortUnique(aliveHttps),
@@ -2019,7 +2312,7 @@ public static class TrackerChecker
 
         foreach (var (name, lines) in txtFiles)
         {
-            await File.WriteAllLinesAsync(Path.Combine(outputDir, name), lines);
+            await WriteAllLinesAtomicAsync(Path.Combine(outputDir, name), lines);
             LogMerge($"写入 {name} ({lines.Count} 条)");
         }
 
@@ -2070,7 +2363,7 @@ public static class TrackerChecker
         };
 
         var jsonBytes = JsonSerializer.SerializeToUtf8Bytes(data, JsonOpts);
-        await File.WriteAllBytesAsync(Path.Combine(outputDir, "trackers.json"), jsonBytes);
+        await WriteAllBytesAtomicAsync(Path.Combine(outputDir, "trackers.json"), jsonBytes);
         LogMerge($"写入 trackers.json ({jsonBytes.Length} 字节)");
 
         LogMerge($"{Green}ALIVE {totalAlive}{Reset} / {Red}DEAD {totalDead}{Reset} / {Yellow}INVALID {totalInvalid}{Reset} (total {total})");
@@ -2078,6 +2371,34 @@ public static class TrackerChecker
         if (countPing > 0)
             LogMerge($"延迟: avg={avgPing:F1}ms min={minPing}ms max={maxPing}ms ({countPing} 个样本)");
         LogMerge($"✅ 合并完成，数据已写入 {outputDir}");
+    }
+
+    private static async Task WriteAllLinesAtomicAsync(string path, IEnumerable<string> lines)
+    {
+        var tempPath = path + ".tmp";
+        try
+        {
+            await File.WriteAllLinesAsync(tempPath, lines, new UTF8Encoding(false));
+            File.Move(tempPath, path, true);
+        }
+        finally
+        {
+            if (File.Exists(tempPath)) File.Delete(tempPath);
+        }
+    }
+
+    private static async Task WriteAllBytesAtomicAsync(string path, byte[] bytes)
+    {
+        var tempPath = path + ".tmp";
+        try
+        {
+            await File.WriteAllBytesAsync(tempPath, bytes);
+            File.Move(tempPath, path, true);
+        }
+        finally
+        {
+            if (File.Exists(tempPath)) File.Delete(tempPath);
+        }
     }
 
     private static List<string> SortUnique(List<string> items)

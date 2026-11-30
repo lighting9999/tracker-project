@@ -29,7 +29,7 @@ public static class Program
 
         Console.WriteLine($"{Magenta}=== TrackerChecker (.NET 10) ==={Reset}");
         Console.WriteLine($"{Cyan}[BOOT]{Reset} input={opt.Input} workers={opt.Workers} retries={opt.Retries} output={opt.Output}");
-        Console.WriteLine($"{Cyan}[BOOT]{Reset} dns={(opt.UseDoH ? "DoH" : "CustomDns")} proxy={(opt.Proxy ?? "-")} sam={opt.Sam} dns-timeout={opt.DnsTimeout}");
+        Console.WriteLine($"{Cyan}[BOOT]{Reset} dns=DoH proxy={(opt.Proxy ?? "-")} sam={opt.Sam} dns-timeout={opt.DnsTimeout}");
 
         TrackerChecker.Compact0Fallback = opt.Compact0Fallback;
         TrackerChecker.InsecureSkip = opt.Insecure;
@@ -38,19 +38,19 @@ public static class Program
         TrackerChecker.UseSam = opt.Sam;
         TrackerChecker.SamHost = opt.SamHost;
 
-        TrackerChecker.CustomDns = opt.CustomDns;
-        TrackerChecker.UseDoH = opt.UseDoH;
         TrackerChecker.DoHServers = opt.DoHServers;
+        Console.WriteLine($"{Cyan}[BOOT]{Reset} DoH servers={string.Join(", ", opt.DoHServers)}");
 
-        TrackerChecker.RateLimiter = new TokenBucketRateLimiter(new TokenBucketRateLimiterOptions
+        using var rateLimiter = new TokenBucketRateLimiter(new TokenBucketRateLimiterOptions
         {
             TokenLimit = opt.RateLimit,
             TokensPerPeriod = opt.RateLimit,
             ReplenishmentPeriod = TimeSpan.FromSeconds(1),
-            QueueLimit = int.MaxValue,
+            QueueLimit = Math.Max(1, opt.Workers * 4),
             QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
             AutoReplenishment = true,
         });
+        TrackerChecker.RateLimiter = rateLimiter;
 
         if (!string.IsNullOrWhiteSpace(opt.Proxy))
         {
@@ -95,48 +95,82 @@ public static class Program
         }
 
         Console.WriteLine($"{Cyan}[INPUT]{Reset} 共 {allTrackers.Count} 个 tracker，其中 HTTP/HTTPS/I2P: {httpTrackers.Count}，UDP/WSS: {udpWssTrackers.Count}");
-
-        Console.WriteLine($"{Magenta}[DNS]{Reset} 开始预解析 DNS...");
-        await Task.WhenAll(
-            TrackerChecker.PreResolveDnsAsync(httpTrackers),
-            TrackerChecker.PreResolveDnsAsync(udpWssTrackers));
-        Console.WriteLine($"{Magenta}[DNS]{Reset} 预解析完成，开始检查...");
+        if (TrackerChecker.Socks5Proxy is not null)
+        {
+            Console.WriteLine($"{Yellow}[WARN]{Reset} SOCKS5 仅代理 TCP Tracker（HTTP/HTTPS/WS/WSS）；UDP Tracker 和 DoH 查询仍使用直连网络。");
+        }
 
         using var cts = new CancellationTokenSource(TimeSpan.FromMinutes(12));
         var ct = cts.Token;
+
+        var timedOut = false;
+        var runFailed = false;
+        Console.WriteLine($"{Magenta}[DNS]{Reset} 开始预解析 DNS...");
+        try
+        {
+            await Task.WhenAll(
+                TrackerChecker.PreResolveDnsAsync(httpTrackers, ct),
+                TrackerChecker.PreResolveDnsAsync(udpWssTrackers, ct));
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            timedOut = true;
+            Console.WriteLine($"{Yellow}[WARN]{Reset} DNS 预解析达到全局时间限制；将使用已缓存地址继续检查...");
+        }
+        catch (Exception ex)
+        {
+            runFailed = true;
+            Console.Error.WriteLine($"{Red}[DNS]{Reset} 预解析阶段异常: {ex.Message}");
+        }
+        Console.WriteLine($"{Magenta}[DNS]{Reset} 预解析完成，开始检查...");
 
         List<TrackerChecker.CheckResult> httpResults;
         List<TrackerChecker.CheckResult> udpResults;
 
         try
         {
-            var httpTask = httpTrackers.Count > 0
-                ? TrackerChecker.RunChecksAsync(httpTrackers, opt.Workers, opt.Retries, ct)
-                : Task.FromResult(new List<TrackerChecker.CheckResult>());
-
-            var udpTask = udpWssTrackers.Count > 0
-                ? TrackerChecker.RunChecksAsync(udpWssTrackers, opt.Workers, opt.Retries, ct)
-                : Task.FromResult(new List<TrackerChecker.CheckResult>());
-
-            await Task.WhenAll(httpTask, udpTask);
-            httpResults = await httpTask;
-            udpResults = await udpTask;
+            var allResults = await TrackerChecker.RunChecksAsync(allTrackers, opt.Workers, opt.Retries, ct);
+            httpResults = allResults
+                .Where(r => TrackerChecker.GetProtocolFromUrl(r.Url) is "http" or "https" or "i2p")
+                .ToList();
+            udpResults = allResults
+                .Where(r => TrackerChecker.GetProtocolFromUrl(r.Url) is "udp" or "ws" or "wss")
+                .ToList();
         }
         catch (OperationCanceledException)
         {
+            timedOut = true;
             Console.WriteLine($"{Yellow}[WARN]{Reset} 检查超时或被取消，使用已完成的结果继续输出...");
             httpResults = new List<TrackerChecker.CheckResult>();
             udpResults = new List<TrackerChecker.CheckResult>();
         }
+        catch (Exception ex)
+        {
+            runFailed = true;
+            Console.Error.WriteLine($"{Red}[CHECK]{Reset} 检查阶段异常: {ex.Message}");
+            httpResults = new List<TrackerChecker.CheckResult>();
+            udpResults = new List<TrackerChecker.CheckResult>();
+        }
 
-        await TrackerChecker.MergeAndOutputAsync(allTrackers, httpResults, udpResults, opt.Output);
+        if (ct.IsCancellationRequested) timedOut = true;
+        try
+        {
+            await TrackerChecker.MergeAndOutputAsync(allTrackers, httpResults, udpResults, opt.Output);
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"{Red}[OUTPUT]{Reset} 输出失败: {ex.Message}");
+            await TrackerChecker.FlushLogAsync();
+            return 1;
+        }
         await TrackerChecker.FlushLogAsync();
 
         var alive = httpResults.Concat(udpResults).Count(r => r.Status == "ALIVE");
         var dead = httpResults.Concat(udpResults).Count(r => r.Status == "DEAD");
         var invalid = httpResults.Concat(udpResults).Count(r => r.Status == "INVALID");
-        Console.WriteLine($"{Green}[DONE]{Reset} ALIVE={alive} DEAD={dead} INVALID={invalid} (total={allTrackers.Count})");
-        return 0;
+        var completed = httpResults.Count + udpResults.Count;
+        Console.WriteLine($"{Green}[DONE]{Reset} ALIVE={alive} DEAD={dead} INVALID={invalid} CHECKED={completed} SKIPPED={Math.Max(0, allTrackers.Count - completed)} (total={allTrackers.Count})");
+        return timedOut || runFailed ? 1 : 0;
     }
 
     /// <summary>
@@ -152,10 +186,16 @@ public static class Program
     {
         var raw = value.Trim();
 
-        // 去掉 socks5:// / socks5h:// / socks4:// / socks4a:// / http:// 等前缀
+        // 去掉 socks5:// / socks5h:// 前缀
         var schemeEnd = raw.IndexOf("://", StringComparison.Ordinal);
         if (schemeEnd > 0)
+        {
+            var scheme = raw[..schemeEnd];
+            if (!scheme.Equals("socks5", StringComparison.OrdinalIgnoreCase) &&
+                !scheme.Equals("socks5h", StringComparison.OrdinalIgnoreCase))
+                throw new ArgumentException($"仅支持 SOCKS5/SOCKS5H 代理协议，收到: {scheme}");
             raw = raw[(schemeEnd + 3)..];
+        }
 
         // 剥离 user:pass@ 前缀
         string? username = null, password = null;
@@ -229,9 +269,12 @@ public sealed class CliOptions
     public string Output = "public";
     public TimeSpan DnsTimeout = TimeSpan.FromSeconds(5);
 
-    public string CustomDns = "1.1.1.1,8.8.8.8,9.9.9.9";
-    public bool UseDoH;
-    public List<string> DoHServers = new() { "https://1.1.1.1/dns-query", "https://8.8.8.8/dns-query" };
+    public List<string> DoHServers = new()
+    {
+        "https://cloudflare-dns.com/dns-query",
+        "https://dns.google/dns-query",
+        "https://doh.dns.sb/dns-query",
+    };
 
     public static CliOptions Parse(string[] args)
     {
@@ -257,20 +300,49 @@ public sealed class CliOptions
                     o.DnsTimeout = ParseDuration(args[++i], "-dns-timeout");
                     break;
 
-                case "-dns" when i + 1 < args.Length: o.CustomDns = args[++i]; break;
-                case "-doh": o.UseDoH = true; break;
                 case "-doh-servers" when i + 1 < args.Length:
                     o.DoHServers = args[++i]
                         .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
                         .ToList();
+                    if (o.DoHServers.Count == 0 || o.DoHServers.Any(server =>
+                        !Uri.TryCreate(server, UriKind.Absolute, out var uri) ||
+                        uri.Scheme != Uri.UriSchemeHttps))
+                        throw new ArgumentException("-doh-servers 仅接受逗号分隔的 HTTPS DoH URL");
                     break;
                 default:
-                    // 未知参数：给出警告但不中断，方便后续扩展
                     if (args[i].StartsWith('-'))
-                        Console.Error.WriteLine($"警告: 未知参数 {args[i]}");
-                    break;
+                        throw new ArgumentException($"未知参数或缺少参数值: {args[i]}");
+                    throw new ArgumentException($"意外的位置参数: {args[i]}");
             }
         }
+
+        if (string.IsNullOrWhiteSpace(o.Input))
+            throw new ArgumentException("-input 不能为空");
+        if (o.Workers is < 1 or > 4096)
+            throw new ArgumentOutOfRangeException("-workers", "范围必须为 1..4096");
+        if (o.Retries is < 0 or > 10)
+            throw new ArgumentOutOfRangeException("-retries", "范围必须为 0..10");
+        if (o.RateLimit is < 1 or > 100000)
+            throw new ArgumentOutOfRangeException("-rate-limit", "范围必须为 1..100000");
+        if (o.DnsTimeout <= TimeSpan.Zero || o.DnsTimeout > TimeSpan.FromMinutes(2))
+            throw new ArgumentOutOfRangeException("-dns-timeout", "范围必须大于 0 且不超过 2 分钟");
+        if (string.IsNullOrWhiteSpace(o.Output))
+            throw new ArgumentException("-output 不能为空");
+        var allowedDohHosts = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "cloudflare-dns.com", "dns.google", "doh.dns.sb"
+        };
+        if (o.DoHServers.Count == 0 || o.DoHServers.Any(server =>
+            !Uri.TryCreate(server, UriKind.Absolute, out var uri) ||
+            uri.Scheme != Uri.UriSchemeHttps ||
+            string.IsNullOrWhiteSpace(uri.Host) ||
+            !allowedDohHosts.Contains(uri.Host) ||
+            (!uri.IsDefaultPort && uri.Port != 443) ||
+            !string.IsNullOrEmpty(uri.UserInfo) ||
+            !string.IsNullOrEmpty(uri.Query) ||
+            !string.IsNullOrEmpty(uri.Fragment)))
+            throw new ArgumentException("-doh-servers 仅接受已配置 bootstrap IP 的 HTTPS DoH 地址（Cloudflare/Google/DNS.SB，443 端口）");
+
         return o;
     }
 
@@ -294,7 +366,8 @@ public sealed class CliOptions
         // 纯数字 → 秒（如 "5"、"1.5"）
         if (double.TryParse(raw, NumberStyles.Float, CultureInfo.InvariantCulture, out var plainSecs))
         {
-            if (plainSecs < 0) throw new ArgumentException($"{flag} 不能为负数: {raw}");
+            if (!double.IsFinite(plainSecs) || plainSecs <= 0 || plainSecs > 120)
+                throw new ArgumentException($"{flag} 必须大于 0 且不超过 120 秒: {raw}");
             return TimeSpan.FromSeconds(plainSecs);
         }
 
@@ -335,8 +408,8 @@ public sealed class CliOptions
 
         if (!parsedAny)
             throw new ArgumentException($"{flag} 非法 duration: {raw}");
-        if (totalSeconds < 0)
-            throw new ArgumentException($"{flag} 不能为负数: {raw}");
+        if (!double.IsFinite(totalSeconds) || totalSeconds <= 0 || totalSeconds > 120)
+            throw new ArgumentException($"{flag} 必须大于 0 且不超过 120 秒: {raw}");
 
         return TimeSpan.FromSeconds(totalSeconds);
     }
