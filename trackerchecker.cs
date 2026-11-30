@@ -1328,14 +1328,19 @@ public static class TrackerChecker
             if (!TryReadBencodeString(data, ref pos, out var key))
                 return false;
 
-            if (!SkipBencodeValue(data, ref pos))
+            if (pos >= data.Length) return false;
+            var valueType = data[pos];
+            if (!SkipBencodeValue(data, ref pos, 0))
                 return false;
 
             if (key.SequenceEqual("failure reason"u8))
                 hasFailureReason = true;
-            else if (key.SequenceEqual("interval"u8) ||
-                     key.SequenceEqual("peers"u8) ||
-                     key.SequenceEqual("peers6"u8))
+            else if (key.SequenceEqual("interval"u8) && valueType == (byte)'i')
+                hasTrackerField = true;
+            else if (key.SequenceEqual("peers"u8) &&
+                     (valueType == (byte)'l' || char.IsAsciiDigit((char)valueType)))
+                hasTrackerField = true;
+            else if (key.SequenceEqual("peers6"u8) && char.IsAsciiDigit((char)valueType))
                 hasTrackerField = true;
         }
 
@@ -1364,9 +1369,9 @@ public static class TrackerChecker
         return true;
     }
 
-    private static bool SkipBencodeValue(ReadOnlySpan<byte> data, ref int pos)
+    private static bool SkipBencodeValue(ReadOnlySpan<byte> data, ref int pos, int depth)
     {
-        if (pos >= data.Length) return false;
+        if (pos >= data.Length || depth > 64) return false;
 
         switch (data[pos])
         {
@@ -1384,7 +1389,7 @@ public static class TrackerChecker
             {
                 pos++;
                 while (pos < data.Length && data[pos] != (byte)'e')
-                    if (!SkipBencodeValue(data, ref pos)) return false;
+                    if (!SkipBencodeValue(data, ref pos, depth + 1)) return false;
                 if (pos >= data.Length) return false;
                 pos++;
                 return true;
@@ -1395,7 +1400,7 @@ public static class TrackerChecker
                 while (pos < data.Length && data[pos] != (byte)'e')
                 {
                     if (!TryReadBencodeString(data, ref pos, out _)) return false;
-                    if (!SkipBencodeValue(data, ref pos)) return false;
+                    if (!SkipBencodeValue(data, ref pos, depth + 1)) return false;
                 }
                 if (pos >= data.Length) return false;
                 pos++;
@@ -1458,7 +1463,8 @@ public static class TrackerChecker
         length = 0; consumed = 0;
         var colon = span.IndexOf((byte)':');
         if (colon <= 0) return false;
-        if (!int.TryParse(Encoding.ASCII.GetString(span[..colon]), NumberStyles.None, CultureInfo.InvariantCulture, out length)) return false;
+        if (!int.TryParse(Encoding.ASCII.GetString(span[..colon]), NumberStyles.None, CultureInfo.InvariantCulture, out length) ||
+            length < 0) return false;
         consumed = colon + 1;
         return true;
     }
