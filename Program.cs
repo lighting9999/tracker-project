@@ -41,7 +41,7 @@ public static class Program
         TrackerChecker.DoHServers = opt.DoHServers;
         Console.WriteLine($"{Cyan}[BOOT]{Reset} DoH servers={string.Join(", ", opt.DoHServers)}");
 
-        TrackerChecker.RateLimiter = new TokenBucketRateLimiter(new TokenBucketRateLimiterOptions
+        using var rateLimiter = new TokenBucketRateLimiter(new TokenBucketRateLimiterOptions
         {
             TokenLimit = opt.RateLimit,
             TokensPerPeriod = opt.RateLimit,
@@ -50,6 +50,7 @@ public static class Program
             QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
             AutoReplenishment = true,
         });
+        TrackerChecker.RateLimiter = rateLimiter;
 
         if (!string.IsNullOrWhiteSpace(opt.Proxy))
         {
@@ -98,6 +99,7 @@ public static class Program
         using var cts = new CancellationTokenSource(TimeSpan.FromMinutes(12));
         var ct = cts.Token;
 
+        var timedOut = false;
         Console.WriteLine($"{Magenta}[DNS]{Reset} 开始预解析 DNS...");
         try
         {
@@ -107,6 +109,7 @@ public static class Program
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
+            timedOut = true;
             Console.WriteLine($"{Yellow}[WARN]{Reset} DNS 预解析达到全局时间限制；将使用已缓存地址继续检查...");
         }
         Console.WriteLine($"{Magenta}[DNS]{Reset} 预解析完成，开始检查...");
@@ -126,19 +129,31 @@ public static class Program
         }
         catch (OperationCanceledException)
         {
+            timedOut = true;
             Console.WriteLine($"{Yellow}[WARN]{Reset} 检查超时或被取消，使用已完成的结果继续输出...");
             httpResults = new List<TrackerChecker.CheckResult>();
             udpResults = new List<TrackerChecker.CheckResult>();
         }
 
-        await TrackerChecker.MergeAndOutputAsync(allTrackers, httpResults, udpResults, opt.Output);
+        if (ct.IsCancellationRequested) timedOut = true;
+        try
+        {
+            await TrackerChecker.MergeAndOutputAsync(allTrackers, httpResults, udpResults, opt.Output);
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"{Red}[OUTPUT]{Reset} 输出失败: {ex.Message}");
+            await TrackerChecker.FlushLogAsync();
+            return 1;
+        }
         await TrackerChecker.FlushLogAsync();
 
         var alive = httpResults.Concat(udpResults).Count(r => r.Status == "ALIVE");
         var dead = httpResults.Concat(udpResults).Count(r => r.Status == "DEAD");
         var invalid = httpResults.Concat(udpResults).Count(r => r.Status == "INVALID");
-        Console.WriteLine($"{Green}[DONE]{Reset} ALIVE={alive} DEAD={dead} INVALID={invalid} (total={allTrackers.Count})");
-        return 0;
+        var completed = httpResults.Count + udpResults.Count;
+        Console.WriteLine($"{Green}[DONE]{Reset} ALIVE={alive} DEAD={dead} INVALID={invalid} CHECKED={completed} SKIPPED={Math.Max(0, allTrackers.Count - completed)} (total={allTrackers.Count})");
+        return timedOut ? 1 : 0;
     }
 
     /// <summary>
