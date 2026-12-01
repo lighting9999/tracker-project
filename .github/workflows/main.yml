@@ -134,7 +134,6 @@ jobs:
             -retries 2 \
             -compact0-fallback \
             -insecure \
-            -proxy socks5://localhost:4444 \
             -sam \
             -doh-servers "https://cloudflare-dns.com/dns-query,https://dns.google/dns-query,https://doh.dns.sb/dns-query" \
             -dns-timeout 5s \
