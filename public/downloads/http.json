@@ -3040,6 +3040,11 @@
     "Protocol": "http"
   },
   {
+    "Url": "http://23.81.36.29:6969/announce",
+    "Status": "DEAD",
+    "Protocol": "http"
+  },
+  {
     "Url": "http://24.195.241.41:6969/announce",
     "Status": "DEAD",
     "Protocol": "http"
