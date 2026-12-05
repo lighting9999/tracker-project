@@ -2155,6 +2155,11 @@
     "Protocol": "https"
   },
   {
+    "Url": "https://tycho.sytes.net/announce",
+    "Status": "DEAD",
+    "Protocol": "https"
+  },
+  {
     "Url": "https://voxhost.fr/announce",
     "Status": "DEAD",
     "Protocol": "https"

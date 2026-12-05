@@ -3,8 +3,8 @@ udp://107.189.2.131:1337/announce
 udp://109.201.134.183:80/announce
 udp://118.196.100.63:6969/announce
 udp://120.78.150.131:6969/announce
+udp://123.245.62.58:6969/announce
 udp://135.125.198.235:1984/announce
-udp://135.125.236.64:6969/announce
 udp://138.186.10.167:1337/announce
 udp://143.20.154.228:42069/announce
 udp://143.20.154.229:42069/announce
@@ -13,19 +13,19 @@ udp://151.242.104.187:80/announce
 udp://160.30.240.158:1337/announce
 udp://164.152.110.70:6969/announce
 udp://173.201.36.219:6969/announce
+udp://177.112.215.226:6969/announce
 udp://178.162.242.56:6969/announce
 udp://178.239.19.29:80/announce
 udp://184.174.97.26:6969/announce
 udp://185.121.168.96:1337/announce
 udp://185.216.179.62:25/announce
 udp://185.87.45.163:6969/announce
-udp://190.22.34.84:1337/announce
 udp://192.99.100.68:6969/announce
 udp://193.148.251.93:6969/announce
 udp://193.34.92.5:80/announce
 udp://194.169.160.46:1212/announce
 udp://194.247.183.66:6969/announce
-udp://209.141.59.16:6969/announce
+udp://208.83.20.20:6969/announce
 udp://209.141.59.25:6969/announce
 udp://211.75.205.187:6969/announce
 udp://211.75.205.187:80/announce
@@ -61,7 +61,6 @@ udp://60.172.236.18:6969/announce
 udp://65.109.28.17:6969/announce
 udp://65.109.28.33:6969/announce
 udp://74.119.149.136:6969/announce
-udp://74.81.245.60:2010/announce
 udp://82.192.67.238:6969/announce
 udp://83.102.180.21:80/announce
 udp://85.159.231.214:1212/announce
@@ -94,6 +93,7 @@ udp://kolankoalastree.newtrackon.co.nz:1337/announce
 udp://kubanmedia.org:2710/announce
 udp://leet-tracker.moe:1337/announce
 udp://leet-tracker.moe:23861/announce
+udp://leet-tracker.moe:38151/announce
 udp://mail.segso.net:6969/announce
 udp://martin-gebhardt.eu:25/announce
 udp://node01.edge-team.cc:42069/announce
@@ -133,8 +133,10 @@ udp://tracker.23794.top:6969/announce
 udp://tracker.alt.cx:6969/announce
 udp://tracker.auctor.tv:6969/announce
 udp://tracker.bittor.pw:1337/announce
+udp://tracker.btzoo.eu:80/announce
 udp://tracker.bunk.im:6969/announce
 udp://tracker.cn.nyaa.net:6969/announce
+udp://tracker.corpscorp.online:80/announce
 udp://tracker.dhitechnical.com:6969/announce
 udp://tracker.dler.com:6969/announce
 udp://tracker.dler.org:6969/announce
@@ -143,6 +145,8 @@ udp://tracker.edkj.club:6969/announce
 udp://tracker.evergarden.uk:1914/announce
 udp://tracker.farted.net:6969/announce
 udp://tracker.fastpeer.top:6969/announce
+udp://tracker.fatkhoala.org:13790/announce
+udp://tracker.filemail.com:6969/announce
 udp://tracker.fnix.net:6969/announce
 udp://tracker.gmi.gd:6969/announce
 udp://tracker.ilibr.org:6969/announce
@@ -164,7 +168,7 @@ udp://tracker.sigterm.xyz:6969/announce
 udp://tracker.skynetcloud.site:6969/announce
 udp://tracker.t-rb.org:6969/announce
 udp://tracker.theoks.net:6969/announce
-udp://tracker.therarbg.to:6969/announce
+udp://tracker.torrent.eu.org:451/announce
 udp://tracker.torrents.observer:80/announce
 udp://tracker.transfur.org:6969/announce
 udp://tracker.tryhackx.org:6969/announce
@@ -175,6 +179,7 @@ udp://tracker2.dler.com/announce
 udp://tracker2.dler.com:80/announce
 udp://tracker2.dler.org:80/announce
 udp://tracker3.itzmx.com:6961/announce
+udp://tracker4.infohash.org:80/announce
 udp://u.wwwww.wtf:1/announce
 udp://udp-tracker.shittyurl.org:6969/announce
 udp://v2.iperson.xyz:6969/announce

@@ -249,6 +249,7 @@ http://177.112.215.129:6969/announce
 http://177.112.215.131:6969/announce
 http://177.112.215.133:6969/announce
 http://177.112.215.160:6969/announce
+http://177.112.215.226:6969/announce
 http://177.112.215.4:6969/announce
 http://177.112.215.99:6969/announce
 http://177.139.44.145:6969/announce
@@ -2388,6 +2389,7 @@ https://trakx.herokuapp.com/announce
 https://trunker.ghostchu-services.top/announce
 https://ttk.pp.ua/announce
 https://ttracker.just-h.party/announce
+https://tycho.sytes.net/announce
 https://voxhost.fr/announce
 https://w.wwwww.wtf/announce
 https://wolf.parrot.run/announce
@@ -2603,6 +2605,7 @@ udp://177.112.215.129:6969/announce
 udp://177.112.215.131:6969/announce
 udp://177.112.215.133:6969/announce
 udp://177.112.215.160:6969/announce
+udp://177.112.215.226:6969/announce
 udp://177.112.215.4:6969/announce
 udp://177.112.215.99:6969/announce
 udp://177.139.44.145:6969/announce

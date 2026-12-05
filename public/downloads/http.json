@@ -1255,6 +1255,11 @@
     "Protocol": "http"
   },
   {
+    "Url": "http://177.112.215.226:6969/announce",
+    "Status": "DEAD",
+    "Protocol": "http"
+  },
+  {
     "Url": "http://177.112.215.4:6969/announce",
     "Status": "DEAD",
     "Protocol": "http"
