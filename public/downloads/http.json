@@ -7000,6 +7000,11 @@
     "Protocol": "http"
   },
   {
+    "Url": "http://static.nyap2p.com:8080/announce",
+    "Status": "DEAD",
+    "Protocol": "http"
+  },
+  {
     "Url": "http://streamzone.org:2720/announce",
     "Status": "DEAD",
     "Protocol": "http"

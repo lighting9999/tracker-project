@@ -1403,6 +1403,7 @@ http://sound-park.ru/announce.php
 http://sound-park.world:443/announce
 http://sparkle.ghostchu-services.top:443/announce
 http://speedtest.iperson.xyz:6969/announce
+http://static.nyap2p.com:8080/announce
 http://streamzone.org:2720/announce
 http://sugoi.pomf.se/announce
 http://sukebei.tracker.wf:8888/announce
