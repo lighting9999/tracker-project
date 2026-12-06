@@ -2235,6 +2235,11 @@
     "Protocol": "http"
   },
   {
+    "Url": "http://190.22.59.205:1337/announce",
+    "Status": "DEAD",
+    "Protocol": "http"
+  },
+  {
     "Url": "http://191.23.121.129:6969/announce",
     "Status": "DEAD",
     "Protocol": "http"
