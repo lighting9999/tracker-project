@@ -439,11 +439,14 @@ public static class TrackerChecker
 
     public static bool GetDns(string host, out string[] addrs)
     {
-        if (DnsCache.TryGetValue(host, out var entry) && !entry.IsErr &&
-            DateTime.UtcNow - entry.Ts < DnsCacheTtl)
+        if (DnsCache.TryGetValue(host, out var entry) && !entry.IsErr)
         {
-            addrs = entry.Addrs;
-            return true;
+            var ttl = entry.Addrs.Length == 0 ? DnsNegativeTtl : DnsCacheTtl;
+            if (DateTime.UtcNow - entry.Ts < ttl)
+            {
+                addrs = entry.Addrs;
+                return true;
+            }
         }
         if (entry is not null)
             DnsCache.TryRemove(host, out _);
@@ -486,8 +489,9 @@ public static class TrackerChecker
             return resolved;
         }
 
-        LogDoh($"所有 DoH 服务器均失败，拒绝回退到 UDP/System DNS: {host}");
-        return Array.Empty<IPAddress>();
+        var message = $"所有 DoH 服务器均失败，拒绝回退到 UDP/System DNS: {host}";
+        LogDoh(message);
+        throw new IOException(message);
     }
 
     // ---------- DoH ----------
@@ -764,10 +768,15 @@ public static class TrackerChecker
                     throw new InvalidOperationException($"cached DNS error for {host}");
                 DnsCache.TryRemove(host, out _);
             }
-            else if (DateTime.UtcNow - cached.Ts < DnsCacheTtl)
+            else
             {
-                LogCache($"hit {host} -> {string.Join(",", cached.Addrs)}");
-                return cached.Addrs.Select(IPAddress.Parse).ToArray();
+                var ttl = cached.Addrs.Length == 0 ? DnsNegativeTtl : DnsCacheTtl;
+                if (DateTime.UtcNow - cached.Ts < ttl)
+                {
+                    LogCache($"hit {host} -> {string.Join(",", cached.Addrs)}");
+                    return cached.Addrs.Select(IPAddress.Parse).ToArray();
+                }
+                DnsCache.TryRemove(host, out _);
             }
         }
 
@@ -780,7 +789,8 @@ public static class TrackerChecker
                 var age = DateTime.UtcNow - cached.Ts;
                 if (cached.IsErr && age < DnsNegativeTtl)
                     throw new InvalidOperationException($"cached DNS error for {host}");
-                if (!cached.IsErr && age < DnsCacheTtl)
+                var ttl = cached.Addrs.Length == 0 ? DnsNegativeTtl : DnsCacheTtl;
+                if (!cached.IsErr && age < ttl)
                 {
                     LogCache($"hit (singleflight) {host} -> {string.Join(",", cached.Addrs)}");
                     return cached.Addrs.Select(IPAddress.Parse).ToArray();
@@ -793,8 +803,10 @@ public static class TrackerChecker
             var ips = await LookupIpWithHostsAsync(host, linked.Token);
             if (ips.Length == 0)
             {
-                DnsCache[host] = new DnsCacheEntry(Array.Empty<string>(), DateTime.UtcNow, true);
-                throw new InvalidOperationException($"DNS lookup failed for {host}");
+                // Valid NXDOMAIN/NODATA is a short-lived negative answer,
+                // not a DoH resolver outage.
+                DnsCache[host] = new DnsCacheEntry(Array.Empty<string>(), DateTime.UtcNow, false);
+                return Array.Empty<IPAddress>();
             }
 
             var addrs = ips.Select(ip => ip.ToString()).ToArray();
