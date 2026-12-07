@@ -225,7 +225,7 @@ jobs:
           for attempt in $(seq 1 30); do
             status="$(sudo warp-cli status 2>&1 || true)"
             printf '%s\n' "$status"
-            if printf '%s\n' "$status" | grep -qi 'connected'; then
+            if printf '%s\n' "$status" | grep -Eqi 'Status update:[[:space:]]*Connected([[:space:]]|$)'; then
               connected=1
               break
             fi
