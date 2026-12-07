@@ -119,13 +119,13 @@ jobs:
         if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master')
         run: |
           sudo warp-cli --accept-tos registration new
-          sudo warp-cli mode warp+doh
-          sudo warp-cli tunnel protocol set WireGuard
-          sudo warp-cli connect
+          sudo warp-cli --accept-tos mode warp+doh
+          sudo warp-cli --accept-tos tunnel protocol set WireGuard
+          sudo warp-cli --accept-tos connect
 
           connected=0
           for attempt in $(seq 1 30); do
-            status="$(sudo warp-cli status 2>&1 || true)"
+            status="$(sudo warp-cli --accept-tos status 2>&1 || true)"
             printf '%s\n' "$status"
             if printf '%s\n' "$status" | grep -Eqi 'Status update:[[:space:]]*Connected([[:space:]]|$)'; then
               connected=1
@@ -163,7 +163,7 @@ jobs:
       - name: Disconnect WARP
         if: always() && (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master'))
         run: |
-          sudo warp-cli disconnect || true
+          sudo warp-cli --accept-tos disconnect || true
 
       # 4. Restore and compile the .NET project.
       - name: Restore and build TrackerChecker
