@@ -310,8 +310,17 @@ public static class TrackerChecker
     private static int RandomInt(int min, int max) => Random.Shared.Next(min, max);
     private static string RandomUa() => UserAgents[RandomInt(0, UserAgents.Length)];
 
-    internal static bool AreConfiguredUserAgentsValid() =>
-        UserAgents.All(value => ProductInfoHeaderValue.TryParse(value, out _));
+    internal static bool AreConfiguredUserAgentsValid()
+    {
+        foreach (var value in UserAgents)
+        {
+            using var request = new HttpRequestMessage();
+            try { request.Headers.UserAgent.ParseAdd(value); }
+            catch (FormatException) { return false; }
+            if (request.Headers.UserAgent.Count == 0) return false;
+        }
+        return true;
+    }
 
     public static string ParseTrackerLine(string line)
     {
