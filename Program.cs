@@ -40,6 +40,10 @@ public static class Program
 
         TrackerChecker.DoHServers = opt.DoHServers;
         Console.WriteLine($"{Cyan}[BOOT]{Reset} DoH servers={string.Join(", ", opt.DoHServers)}");
+        if (opt.Insecure)
+        {
+            Console.Error.WriteLine($"{Yellow}[WARN]{Reset} -insecure disables TLS certificate validation for tracker endpoints; DoH TLS validation remains strict.");
+        }
 
         using var rateLimiter = new TokenBucketRateLimiter(new TokenBucketRateLimiterOptions
         {
