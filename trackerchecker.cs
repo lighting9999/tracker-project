@@ -861,9 +861,10 @@ public static class TrackerChecker
             // IANA special-purpose IPv6 ranges within 2000::/3:
             // 2001::/23 (protocol assignments, Teredo, ORCHID, documentation),
             // 2002::/16 (6to4), and 3fff::/20 (documentation).
-            if (bytes[0] == 0x20 && bytes[1] == 0x01 && (bytes[2] & 0x80) == 0 ||
-                bytes[0] == 0x20 && bytes[1] == 0x02 ||
-                bytes[0] == 0x3f && bytes[1] == 0xff && (bytes[2] & 0xf0) == 0)
+            if ((bytes[0] == 0x20 && bytes[1] == 0x01 && (bytes[2] & 0xfe) == 0) ||
+                (bytes[0] == 0x20 && bytes[1] == 0x01 && bytes[2] == 0x0d && bytes[3] == 0xb8) ||
+                (bytes[0] == 0x20 && bytes[1] == 0x02) ||
+                (bytes[0] == 0x3f && bytes[1] == 0xff && (bytes[2] & 0xf0) == 0))
                 return true;
 
             return false;
