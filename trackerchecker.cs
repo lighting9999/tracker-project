@@ -439,17 +439,31 @@ public static class TrackerChecker
 
     public static bool GetDns(string host, out string[] addrs)
     {
-        if (DnsCache.TryGetValue(host, out var entry) && !entry.IsErr)
+        if (DnsCache.TryGetValue(host, out var entry))
         {
-            var ttl = entry.Addrs.Length == 0 ? DnsNegativeTtl : DnsCacheTtl;
-            if (DateTime.UtcNow - entry.Ts < ttl)
+            var age = DateTime.UtcNow - entry.Ts;
+            if (entry.IsErr)
             {
-                addrs = entry.Addrs;
-                return true;
+                // Preserve the short-lived resolver-failure entry so the next
+                // CachedLookupAsync caller observes it instead of immediately
+                // launching another burst of DoH requests.
+                if (age < DnsNegativeTtl)
+                {
+                    addrs = Array.Empty<string>();
+                    return false;
+                }
             }
-        }
-        if (entry is not null)
+            else
+            {
+                var ttl = entry.Addrs.Length == 0 ? DnsNegativeTtl : DnsCacheTtl;
+                if (age < ttl)
+                {
+                    addrs = entry.Addrs;
+                    return true;
+                }
+            }
             DnsCache.TryRemove(host, out _);
+        }
         addrs = Array.Empty<string>();
         return false;
     }
