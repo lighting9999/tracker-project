@@ -160,11 +160,6 @@ jobs:
           echo "cloudflare.com AAAA: $aaaa"
           curl -6 --fail --show-error --max-time 20 https://cloudflare.com/ -o /dev/null
 
-      - name: Disconnect WARP
-        if: always() && (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master'))
-        run: |
-          sudo warp-cli --accept-tos disconnect || true
-
       # 4. Restore and compile the .NET project.
       - name: Restore and build TrackerChecker
         run: |
@@ -203,6 +198,13 @@ jobs:
           test -s public/trackers.json
           test -s public/tracker_all.txt
           echo "Tracker validation passed; generated JSON and TXT are non-empty."
+
+      # Disconnect only after published-binary tracker validation has finished.
+      # always() ensures cleanup also runs if an earlier step failed.
+      - name: Disconnect WARP
+        if: always() && (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master'))
+        run: |
+          sudo warp-cli --accept-tos disconnect || true
 
       # 8. Build and assemble the static React site after tracker validation.
       - name: Setup Node.js
