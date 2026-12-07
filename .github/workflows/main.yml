@@ -248,6 +248,5 @@ jobs:
 
       - name: Disconnect WARP
         if: always() && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master'
-        if: always()
         run: |
           sudo warp-cli disconnect || true
