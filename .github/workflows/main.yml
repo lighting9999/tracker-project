@@ -118,7 +118,7 @@ jobs:
       - name: Connect WARP using WireGuard
         if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master')
         run: |
-          sudo warp-cli registration new --accept-tos
+          sudo warp-cli --accept-tos registration new
           sudo warp-cli mode warp+doh
           sudo warp-cli tunnel protocol set WireGuard
           sudo warp-cli connect
