@@ -66,7 +66,69 @@ jobs:
             exit 1
           fi
 
-      # 2. Fetch the source manifest, then download and merge tracker sources.
+      # 9. Optional Cloudflare WARP IPv6 probe; manual master runs only.
+      - name: Install Cloudflare WARP
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master'
+        run: |
+          curl -fsSL https://pkg.cloudflareclient.com/pubkey.gpg \
+            | sudo gpg --yes --dearmor --output /usr/share/keyrings/cloudflare-warp-archive-keyring.gpg
+          echo "deb [signed-by=/usr/share/keyrings/cloudflare-warp-archive-keyring.gpg] https://pkg.cloudflareclient.com/ $(. /etc/os-release && echo "$VERSION_CODENAME") main" \
+            | sudo tee /etc/apt/sources.list.d/cloudflare-client.list
+          sudo apt-get update
+          sudo apt-get install -y cloudflare-warp
+          sudo systemctl enable --now warp-svc
+
+      - name: Connect WARP using WireGuard
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master'
+        run: |
+          sudo warp-cli registration new
+          sudo warp-cli mode warp+doh
+          sudo warp-cli tunnel protocol set WireGuard
+          sudo warp-cli connect
+
+          connected=0
+          for attempt in $(seq 1 30); do
+            status="$(sudo warp-cli status 2>&1 || true)"
+            printf '%s\n' "$status"
+            if printf '%s\n' "$status" | grep -Eqi 'Status update:[[:space:]]*Connected([[:space:]]|$)'; then
+              connected=1
+              break
+            fi
+            sleep 2
+          done
+          if [ "$connected" -ne 1 ]; then
+            echo "::error::Cloudflare WARP did not reach Connected state."
+            exit 1
+          fi
+
+      - name: Verify WARP tunnel and public IPv6 egress
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master'
+        run: |
+          trace="$(curl -fsS --retry 3 --retry-all-errors --max-time 20 https://www.cloudflare.com/cdn-cgi/trace)"
+          printf '%s\n' "$trace"
+          printf '%s\n' "$trace" | grep -qx 'warp=on'
+
+          ipv6="$(curl -6 -fsS --retry 3 --retry-all-errors --max-time 20 https://api64.ipify.org)"
+          case "$ipv6" in
+            *:*) echo "Public IPv6 egress: $ipv6" ;;
+            *) echo "::error::IPv6 endpoint did not return an IPv6 address."; exit 1 ;;
+          esac
+
+      - name: Verify IPv6 DNS and HTTPS
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master'
+        run: |
+          sudo apt-get install -y dnsutils
+          aaaa="$(dig +short AAAA cloudflare.com | grep ':' | head -n 1)"
+          test -n "$aaaa"
+          echo "cloudflare.com AAAA: $aaaa"
+          curl -6 --fail --show-error --max-time 20 https://cloudflare.com/ -o /dev/null
+
+      - name: Disconnect WARP
+        if: always() && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master'
+        run: |
+          sudo warp-cli disconnect || true
+
+# 2. Fetch the source manifest, then download and merge tracker sources.
       - name: Download tracker source manifest and sources
         run: |
           curl -fsSL --retry 3 --max-time 30 \
@@ -188,65 +250,3 @@ jobs:
           fi
           git commit -m "Update static tracker data [skip ci]"
           git push origin HEAD:master
-
-      # 9. Optional Cloudflare WARP IPv6 probe; manual master runs only.
-      - name: Install Cloudflare WARP
-        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master'
-        run: |
-          curl -fsSL https://pkg.cloudflareclient.com/pubkey.gpg \
-            | sudo gpg --yes --dearmor --output /usr/share/keyrings/cloudflare-warp-archive-keyring.gpg
-          echo "deb [signed-by=/usr/share/keyrings/cloudflare-warp-archive-keyring.gpg] https://pkg.cloudflareclient.com/ $(. /etc/os-release && echo "$VERSION_CODENAME") main" \
-            | sudo tee /etc/apt/sources.list.d/cloudflare-client.list
-          sudo apt-get update
-          sudo apt-get install -y cloudflare-warp
-          sudo systemctl enable --now warp-svc
-
-      - name: Connect WARP using WireGuard
-        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master'
-        run: |
-          sudo warp-cli registration new
-          sudo warp-cli mode warp+doh
-          sudo warp-cli tunnel protocol set WireGuard
-          sudo warp-cli connect
-
-          connected=0
-          for attempt in $(seq 1 30); do
-            status="$(sudo warp-cli status 2>&1 || true)"
-            printf '%s\n' "$status"
-            if printf '%s\n' "$status" | grep -Eqi 'Status update:[[:space:]]*Connected([[:space:]]|$)'; then
-              connected=1
-              break
-            fi
-            sleep 2
-          done
-          if [ "$connected" -ne 1 ]; then
-            echo "::error::Cloudflare WARP did not reach Connected state."
-            exit 1
-          fi
-
-      - name: Verify WARP tunnel and public IPv6 egress
-        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master'
-        run: |
-          trace="$(curl -fsS --retry 3 --retry-all-errors --max-time 20 https://www.cloudflare.com/cdn-cgi/trace)"
-          printf '%s\n' "$trace"
-          printf '%s\n' "$trace" | grep -qx 'warp=on'
-
-          ipv6="$(curl -6 -fsS --retry 3 --retry-all-errors --max-time 20 https://api64.ipify.org)"
-          case "$ipv6" in
-            *:*) echo "Public IPv6 egress: $ipv6" ;;
-            *) echo "::error::IPv6 endpoint did not return an IPv6 address."; exit 1 ;;
-          esac
-
-      - name: Verify IPv6 DNS and HTTPS
-        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master'
-        run: |
-          sudo apt-get install -y dnsutils
-          aaaa="$(dig +short AAAA cloudflare.com | grep ':' | head -n 1)"
-          test -n "$aaaa"
-          echo "cloudflare.com AAAA: $aaaa"
-          curl -6 --fail --show-error --max-time 20 https://cloudflare.com/ -o /dev/null
-
-      - name: Disconnect WARP
-        if: always() && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master'
-        run: |
-          sudo warp-cli disconnect || true
