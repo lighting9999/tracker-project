@@ -33,7 +33,7 @@
     "Url": "https://1.tracker.eu.org/announce",
     "Status": "ALIVE",
     "Protocol": "https",
-    "PingMs": 70,
+    "PingMs": 85,
     "SupportsIPv4": true
   },
   {
@@ -85,7 +85,7 @@
     "Url": "https://1337.abcvg.info/announce",
     "Status": "ALIVE",
     "Protocol": "https",
-    "PingMs": 215,
+    "PingMs": 266,
     "SupportsIPv4": true
   },
   {
@@ -142,7 +142,7 @@
     "Url": "https://2.tracker.eu.org/announce",
     "Status": "ALIVE",
     "Protocol": "https",
-    "PingMs": 71,
+    "PingMs": 103,
     "SupportsIPv4": true
   },
   {
@@ -169,15 +169,13 @@
     "Url": "https://3.tracker.eu.org/announce",
     "Status": "ALIVE",
     "Protocol": "https",
-    "PingMs": 69,
+    "PingMs": 79,
     "SupportsIPv4": true
   },
   {
     "Url": "https://337hhh.xyz/announce",
-    "Status": "ALIVE",
-    "Protocol": "https",
-    "PingMs": 295,
-    "SupportsIPv4": true
+    "Status": "DEAD",
+    "Protocol": "https"
   },
   {
     "Url": "https://37.19.5.139:6969/announce",
@@ -191,8 +189,10 @@
   },
   {
     "Url": "https://4.tracker.eu.org/announce",
-    "Status": "DEAD",
-    "Protocol": "https"
+    "Status": "ALIVE",
+    "Protocol": "https",
+    "PingMs": 86,
+    "SupportsIPv4": true
   },
   {
     "Url": "https://46.4.109.148:6969/announce",
@@ -213,7 +213,7 @@
     "Url": "https://5.tracker.eu.org/announce",
     "Status": "ALIVE",
     "Protocol": "https",
-    "PingMs": 38,
+    "PingMs": 77,
     "SupportsIPv4": true
   },
   {
@@ -613,10 +613,8 @@
   },
   {
     "Url": "https://linetorrent.xyz/announce",
-    "Status": "ALIVE",
-    "Protocol": "https",
-    "PingMs": 7483,
-    "SupportsIPv4": true
+    "Status": "DEAD",
+    "Protocol": "https"
   },
   {
     "Url": "https://mathkangaroo.jp/announce",
@@ -860,10 +858,8 @@
   },
   {
     "Url": "https://t.btcland.xyz/announce",
-    "Status": "ALIVE",
-    "Protocol": "https",
-    "PingMs": 283,
-    "SupportsIPv4": true
+    "Status": "DEAD",
+    "Protocol": "https"
   },
   {
     "Url": "https://t.hddolby.com/announce",
@@ -1179,7 +1175,7 @@
     "Url": "https://tracker.7471.top/announce",
     "Status": "ALIVE",
     "Protocol": "https",
-    "PingMs": 125,
+    "PingMs": 226,
     "SupportsIPv4": true
   },
   {
@@ -1221,7 +1217,7 @@
     "Url": "https://tracker.augrains.com/announce",
     "Status": "ALIVE",
     "Protocol": "https",
-    "PingMs": 194,
+    "PingMs": 160,
     "SupportsIPv4": true
   },
   {
@@ -1438,7 +1434,7 @@
     "Url": "https://tracker.foreverpirates.co/announce",
     "Status": "ALIVE",
     "Protocol": "https",
-    "PingMs": 163,
+    "PingMs": 237,
     "SupportsIPv4": true
   },
   {
@@ -1880,7 +1876,7 @@
     "Url": "https://tracker.qingwapt.org/announce",
     "Status": "ALIVE",
     "Protocol": "https",
-    "PingMs": 532,
+    "PingMs": 650,
     "SupportsIPv4": true
   },
   {
@@ -2012,7 +2008,7 @@
     "Url": "https://tracker.vectahosting.eu/announce",
     "Status": "ALIVE",
     "Protocol": "https",
-    "PingMs": 1322,
+    "PingMs": 1499,
     "SupportsIPv4": true
   },
   {
@@ -2024,7 +2020,7 @@
     "Url": "https://tracker.vectahosting.eu:8443/announce",
     "Status": "ALIVE",
     "Protocol": "https",
-    "PingMs": 1374,
+    "PingMs": 1514,
     "SupportsIPv4": true
   },
   {
@@ -2186,7 +2182,7 @@
     "Url": "https://tycho.sytes.net/announce",
     "Status": "ALIVE",
     "Protocol": "https",
-    "PingMs": 691,
+    "PingMs": 932,
     "SupportsIPv4": true
   },
   {
