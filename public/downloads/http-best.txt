@@ -1,1 +1,12 @@
-
+http://torrentsmd.me:8080/announce
+http://135.125.198.235/announce
+http://185.126.65.92:6969/announce
+http://tracker.mywaifu.best:6969/announce
+http://tracker.privateseedbox.xyz:2710/announce
+http://135.125.198.235:2710/announce
+http://nyaa.tracker.wf:7777/announce
+http://sukebei.tracker.wf:8888/announce
+http://1337.abcvg.info/announce
+http://tracker8.infohash.org/announce
+http://tracker3.infohash.org/announce
+http://34.66.57.33:443/announce

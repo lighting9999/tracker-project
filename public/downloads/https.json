@@ -31,8 +31,10 @@
   },
   {
     "Url": "https://1.tracker.eu.org/announce",
-    "Status": "DEAD",
-    "Protocol": "https"
+    "Status": "ALIVE",
+    "Protocol": "https",
+    "PingMs": 70,
+    "SupportsIPv4": true
   },
   {
     "Url": "https://104.244.79.229/announce",
@@ -81,8 +83,10 @@
   },
   {
     "Url": "https://1337.abcvg.info/announce",
-    "Status": "DEAD",
-    "Protocol": "https"
+    "Status": "ALIVE",
+    "Protocol": "https",
+    "PingMs": 215,
+    "SupportsIPv4": true
   },
   {
     "Url": "https://157.7.202.64:8080/announce",
@@ -136,8 +140,10 @@
   },
   {
     "Url": "https://2.tracker.eu.org/announce",
-    "Status": "DEAD",
-    "Protocol": "https"
+    "Status": "ALIVE",
+    "Protocol": "https",
+    "PingMs": 71,
+    "SupportsIPv4": true
   },
   {
     "Url": "https://210.244.71.25:6969/announce",
@@ -161,13 +167,17 @@
   },
   {
     "Url": "https://3.tracker.eu.org/announce",
-    "Status": "DEAD",
-    "Protocol": "https"
+    "Status": "ALIVE",
+    "Protocol": "https",
+    "PingMs": 69,
+    "SupportsIPv4": true
   },
   {
     "Url": "https://337hhh.xyz/announce",
-    "Status": "DEAD",
-    "Protocol": "https"
+    "Status": "ALIVE",
+    "Protocol": "https",
+    "PingMs": 295,
+    "SupportsIPv4": true
   },
   {
     "Url": "https://37.19.5.139:6969/announce",
@@ -201,8 +211,10 @@
   },
   {
     "Url": "https://5.tracker.eu.org/announce",
-    "Status": "DEAD",
-    "Protocol": "https"
+    "Status": "ALIVE",
+    "Protocol": "https",
+    "PingMs": 38,
+    "SupportsIPv4": true
   },
   {
     "Url": "https://51.254.244.161:6969/announce",
@@ -601,8 +613,10 @@
   },
   {
     "Url": "https://linetorrent.xyz/announce",
-    "Status": "DEAD",
-    "Protocol": "https"
+    "Status": "ALIVE",
+    "Protocol": "https",
+    "PingMs": 7483,
+    "SupportsIPv4": true
   },
   {
     "Url": "https://mathkangaroo.jp/announce",
@@ -846,8 +860,10 @@
   },
   {
     "Url": "https://t.btcland.xyz/announce",
-    "Status": "DEAD",
-    "Protocol": "https"
+    "Status": "ALIVE",
+    "Protocol": "https",
+    "PingMs": 283,
+    "SupportsIPv4": true
   },
   {
     "Url": "https://t.hddolby.com/announce",
@@ -1161,8 +1177,10 @@
   },
   {
     "Url": "https://tracker.7471.top/announce",
-    "Status": "DEAD",
-    "Protocol": "https"
+    "Status": "ALIVE",
+    "Protocol": "https",
+    "PingMs": 125,
+    "SupportsIPv4": true
   },
   {
     "Url": "https://tracker.aburaya.live/announce",
@@ -1201,8 +1219,10 @@
   },
   {
     "Url": "https://tracker.augrains.com/announce",
-    "Status": "DEAD",
-    "Protocol": "https"
+    "Status": "ALIVE",
+    "Protocol": "https",
+    "PingMs": 194,
+    "SupportsIPv4": true
   },
   {
     "Url": "https://tracker.babico.name.tr/announce",
@@ -1416,8 +1436,10 @@
   },
   {
     "Url": "https://tracker.foreverpirates.co/announce",
-    "Status": "DEAD",
-    "Protocol": "https"
+    "Status": "ALIVE",
+    "Protocol": "https",
+    "PingMs": 163,
+    "SupportsIPv4": true
   },
   {
     "Url": "https://tracker.fr.eu.org/announce",
@@ -1856,8 +1878,10 @@
   },
   {
     "Url": "https://tracker.qingwapt.org/announce",
-    "Status": "DEAD",
-    "Protocol": "https"
+    "Status": "ALIVE",
+    "Protocol": "https",
+    "PingMs": 532,
+    "SupportsIPv4": true
   },
   {
     "Url": "https://tracker.quix.cf/announce",
@@ -1986,8 +2010,10 @@
   },
   {
     "Url": "https://tracker.vectahosting.eu/announce",
-    "Status": "DEAD",
-    "Protocol": "https"
+    "Status": "ALIVE",
+    "Protocol": "https",
+    "PingMs": 1322,
+    "SupportsIPv4": true
   },
   {
     "Url": "https://tracker.vectahosting.eu:2053/announce",
@@ -1996,8 +2022,10 @@
   },
   {
     "Url": "https://tracker.vectahosting.eu:8443/announce",
-    "Status": "DEAD",
-    "Protocol": "https"
+    "Status": "ALIVE",
+    "Protocol": "https",
+    "PingMs": 1374,
+    "SupportsIPv4": true
   },
   {
     "Url": "https://tracker.wsaoa.eu.org/announce",
@@ -2156,8 +2184,10 @@
   },
   {
     "Url": "https://tycho.sytes.net/announce",
-    "Status": "DEAD",
-    "Protocol": "https"
+    "Status": "ALIVE",
+    "Protocol": "https",
+    "PingMs": 691,
+    "SupportsIPv4": true
   },
   {
     "Url": "https://voxhost.fr/announce",
