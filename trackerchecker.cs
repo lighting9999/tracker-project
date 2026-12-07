@@ -800,7 +800,23 @@ public static class TrackerChecker
 
             using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct);
             linked.CancelAfter(DnsTimeout);
-            var ips = await LookupIpWithHostsAsync(host, linked.Token);
+            IPAddress[] ips;
+            try
+            {
+                ips = await LookupIpWithHostsAsync(host, linked.Token);
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch
+            {
+                // Resolver outages/timeouts are cached separately from valid
+                // negative DNS answers, with a short retry window.
+                DnsCache[host] = new DnsCacheEntry(Array.Empty<string>(), DateTime.UtcNow, true);
+                throw;
+            }
+
             if (ips.Length == 0)
             {
                 // Valid NXDOMAIN/NODATA is a short-lived negative answer,
