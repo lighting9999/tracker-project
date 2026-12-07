@@ -821,24 +821,43 @@ public static class TrackerChecker
             address.IsIPv6Multicast)
             return true;
 
-        if (address.AddressFamily != AddressFamily.InterNetwork)
-            return false;
-
         var bytes = address.GetAddressBytes();
+        if (address.AddressFamily == AddressFamily.InterNetworkV6)
+        {
+            // Only global-unicast 2000::/3 addresses are eligible. This
+            // excludes unspecified, loopback, ULA, link-local, multicast,
+            // IPv4 translation/embedding and other non-global address space.
+            if ((bytes[0] & 0xE0) != 0x20)
+                return true;
+
+            // IANA special-purpose IPv6 ranges within 2000::/3:
+            // 2001::/23 (protocol assignments, Teredo, ORCHID, documentation),
+            // 2002::/16 (6to4), and 3fff::/20 (documentation).
+            if (bytes[0] == 0x20 && bytes[1] == 0x01 && (bytes[2] & 0x80) == 0 ||
+                bytes[0] == 0x20 && bytes[1] == 0x02 ||
+                bytes[0] == 0x3f && bytes[1] == 0xff && (bytes[2] & 0xf0) == 0)
+                return true;
+
+            return false;
+        }
+
+        if (address.AddressFamily != AddressFamily.InterNetwork)
+            return true;
+
         var a = bytes[0];
         var b = bytes[1];
-        var d = bytes[2];
+        var third = bytes[2];
 
-        // Exclude non-public, link-local, multicast, and special-purpose IPv4
-        // ranges so an untrusted tracker list cannot probe local services or
-        // cloud metadata endpoints from the CI runner.
+        // IPv4 special-purpose ranges: this deliberately blocks the complete
+        // 192.0.0.0/24 and 198.51.100.0/24 ranges, not just selected hosts.
         return a == 0 || a == 10 || a == 127 ||
                (a == 100 && b >= 64 && b <= 127) ||
                (a == 169 && b == 254) ||
                (a == 172 && b >= 16 && b <= 31) ||
-               (a == 192 && (b == 168 || (b == 0 && (d == 0 || d == 2)))) ||
-               (a == 198 && (b == 18 || b == 19 || (b == 51 && d == 100))) ||
-               (a == 203 && b == 0 && d == 113) ||
+               (a == 192 && (b == 0 || b == 168)) ||
+               (a == 192 && b == 88 && third == 99) ||
+               (a == 198 && (b == 18 || b == 19 || (b == 51 && third == 100))) ||
+               (a == 203 && b == 0 && third == 113) ||
                a >= 224;
     }
 
@@ -936,7 +955,7 @@ public static class TrackerChecker
             }
 
             if (Socks5Proxy is not null)
-                return await Socks5ConnectAsync(Socks5Proxy, host, port, ct);
+                return await Socks5ConnectTrackerAsync(Socks5Proxy, host, port, ipv4Only, ipv6Only, ct);
 
             return await ConnectWithDnsAsync(host, port, ipv4Only, ipv6Only, ct);
         };
@@ -958,6 +977,38 @@ public static class TrackerChecker
     // ==================================================================
     //  SOCKS5
     // ==================================================================
+    private static async Task<Stream> Socks5ConnectTrackerAsync(
+        Socks5Options proxy, string destHost, int destPort,
+        bool ipv4Only, bool ipv6Only, CancellationToken ct)
+    {
+        // Resolve tracker destinations locally through DoH and validate every
+        // candidate before asking the proxy to connect to a numeric address.
+        // This prevents remote SOCKS DNS from bypassing the SSRF address policy.
+        var addresses = await CachedLookupAsync(destHost, ct);
+        var candidates = addresses.Where(ip =>
+            !IsUnsafeDestinationAddress(ip) &&
+            (ipv4Only ? ip.AddressFamily == AddressFamily.InterNetwork :
+             ipv6Only ? ip.AddressFamily == AddressFamily.InterNetworkV6 :
+             true)).ToArray();
+
+        if (candidates.Length == 0)
+            throw new InvalidOperationException($"no suitable public IP address for proxied tracker {destHost}");
+
+        Exception? lastError = null;
+        foreach (var address in candidates)
+        {
+            ct.ThrowIfCancellationRequested();
+            try
+            {
+                return await Socks5ConnectAsync(proxy, address.ToString(), destPort, ct);
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+            catch (Exception ex) { lastError = ex; }
+        }
+
+        throw new IOException($"Unable to connect through SOCKS5 to {destHost}:{destPort}.", lastError);
+    }
+
     private static async Task<Stream> Socks5ConnectAsync(
         Socks5Options proxy, string destHost, int destPort, CancellationToken ct)
     {
@@ -1346,22 +1397,18 @@ public static class TrackerChecker
         string trackerUrl, string infoHash, bool useCompact0, CancellationToken ct)
     {
         var compact = !useCompact0;
-        var (alive4, ping4, has6InResp4, _) = await CheckHttpWithFamilyAsync(
+        var (alive4, ping4, _, _) = await CheckHttpWithFamilyAsync(
             trackerUrl, infoHash, compact, true, false, ct);
-        var has4 = alive4;
-        long? bestPing = has4 ? ping4 : null;
-        var has6 = has4 && has6InResp4;
+        var (alive6, ping6, _, _) = await CheckHttpWithFamilyAsync(
+            trackerUrl, infoHash, compact, false, true, ct);
 
-        if (!has6)
-        {
-            var (alive6, ping6, _, _) = await CheckHttpWithFamilyAsync(
-                trackerUrl, infoHash, compact, false, true, ct);
-            if (alive6)
-            {
-                has6 = true;
-                if (bestPing is null || ping6 < bestPing) bestPing = ping6;
-            }
-        }
+        // Endpoint address-family reachability is measured by an actual
+        // connection over that family, never inferred from peers in an announce
+        // response (which describe peer availability, not tracker reachability).
+        var has4 = alive4;
+        var has6 = alive6;
+        long? bestPing = has4 ? ping4 : null;
+        if (has6 && (bestPing is null || ping6 < bestPing)) bestPing = ping6;
 
         return (has4, has6) switch
         {
