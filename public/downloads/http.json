@@ -778,7 +778,7 @@
     "Url": "http://1337.abcvg.info/announce",
     "Status": "ALIVE",
     "Protocol": "http",
-    "PingMs": 242,
+    "PingMs": 297,
     "SupportsIPv4": true
   },
   {
@@ -790,14 +790,14 @@
     "Url": "http://135.125.198.235/announce",
     "Status": "ALIVE",
     "Protocol": "http",
-    "PingMs": 262,
+    "PingMs": 185,
     "SupportsIPv4": true
   },
   {
     "Url": "http://135.125.198.235:2710/announce",
     "Status": "ALIVE",
     "Protocol": "http",
-    "PingMs": 280,
+    "PingMs": 184,
     "SupportsIPv4": true
   },
   {
@@ -1729,7 +1729,7 @@
     "Url": "http://185.126.65.92:6969/announce",
     "Status": "ALIVE",
     "Protocol": "http",
-    "PingMs": 270,
+    "PingMs": 186,
     "SupportsIPv4": true
   },
   {
@@ -6326,7 +6326,7 @@
     "Url": "http://nyaa.tracker.wf:7777/announce",
     "Status": "ALIVE",
     "Protocol": "http",
-    "PingMs": 264,
+    "PingMs": 195,
     "SupportsIPv4": true
   },
   {
@@ -7033,7 +7033,7 @@
     "Url": "http://sukebei.tracker.wf:8888/announce",
     "Status": "ALIVE",
     "Protocol": "http",
-    "PingMs": 267,
+    "PingMs": 200,
     "SupportsIPv4": true
   },
   {
@@ -8335,7 +8335,7 @@
     "Url": "http://tracker.mywaifu.best:6969/announce",
     "Status": "ALIVE",
     "Protocol": "http",
-    "PingMs": 247,
+    "PingMs": 179,
     "SupportsIPv4": true
   },
   {
@@ -8502,7 +8502,7 @@
     "Url": "http://tracker.privateseedbox.xyz:2710/announce",
     "Status": "ALIVE",
     "Protocol": "http",
-    "PingMs": 268,
+    "PingMs": 182,
     "SupportsIPv4": true
   },
   {

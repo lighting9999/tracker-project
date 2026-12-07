@@ -1,8 +1,8 @@
-http://1337.abcvg.info/announce
 http://tracker.mywaifu.best:6969/announce
+http://tracker.privateseedbox.xyz:2710/announce
+http://135.125.198.235:2710/announce
 http://135.125.198.235/announce
+http://185.126.65.92:6969/announce
 http://nyaa.tracker.wf:7777/announce
 http://sukebei.tracker.wf:8888/announce
-http://tracker.privateseedbox.xyz:2710/announce
-http://185.126.65.92:6969/announce
-http://135.125.198.235:2710/announce
+http://1337.abcvg.info/announce
