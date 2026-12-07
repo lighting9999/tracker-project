@@ -115,12 +115,12 @@ jobs:
           sudo apt-get install -y cloudflare-warp
           sudo systemctl enable --now warp-svc
 
-      - name: Connect WARP using WireGuard
+      - name: Connect WARP using MASQUE
         if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master')
         run: |
           sudo warp-cli --accept-tos registration new
           sudo warp-cli --accept-tos mode warp+doh
-          sudo warp-cli --accept-tos tunnel protocol set WireGuard
+          sudo warp-cli --accept-tos tunnel protocol set MASQUE
           sudo warp-cli --accept-tos connect
 
           connected=0
