@@ -67,7 +67,7 @@ public static class TrackerChecker
     private static readonly string PeerIdPrefix = "-RS0001-" + RandomNumeric(12);
     private static readonly string[] UserAgents =
     {
-        "qBittorrent/4.6.0", "Transmission/3.00", "uTorrent/2210(25302)",
+        "qBittorrent/4.6.0", "Transmission/3.00", "uTorrent/2210 (25302)",
         "BitTorrent/7.10.5", "Deluge/2.0.3", "aria2/1.36.0", "libtorrent/1.2.18.0"
     };
 
@@ -310,6 +310,18 @@ public static class TrackerChecker
     private static int RandomInt(int min, int max) => Random.Shared.Next(min, max);
     private static string RandomUa() => UserAgents[RandomInt(0, UserAgents.Length)];
 
+    internal static bool AreConfiguredUserAgentsValid()
+    {
+        foreach (var value in UserAgents)
+        {
+            using var request = new HttpRequestMessage();
+            try { request.Headers.UserAgent.ParseAdd(value); }
+            catch (FormatException) { return false; }
+            if (request.Headers.UserAgent.Count == 0) return false;
+        }
+        return true;
+    }
+
     public static string ParseTrackerLine(string line)
     {
         line = line.Trim();
@@ -427,14 +439,31 @@ public static class TrackerChecker
 
     public static bool GetDns(string host, out string[] addrs)
     {
-        if (DnsCache.TryGetValue(host, out var entry) && !entry.IsErr &&
-            DateTime.UtcNow - entry.Ts < DnsCacheTtl)
+        if (DnsCache.TryGetValue(host, out var entry))
         {
-            addrs = entry.Addrs;
-            return true;
-        }
-        if (entry is not null)
+            var age = DateTime.UtcNow - entry.Ts;
+            if (entry.IsErr)
+            {
+                // Preserve the short-lived resolver-failure entry so the next
+                // CachedLookupAsync caller observes it instead of immediately
+                // launching another burst of DoH requests.
+                if (age < DnsNegativeTtl)
+                {
+                    addrs = Array.Empty<string>();
+                    return false;
+                }
+            }
+            else
+            {
+                var ttl = entry.Addrs.Length == 0 ? DnsNegativeTtl : DnsCacheTtl;
+                if (age < ttl)
+                {
+                    addrs = entry.Addrs;
+                    return true;
+                }
+            }
             DnsCache.TryRemove(host, out _);
+        }
         addrs = Array.Empty<string>();
         return false;
     }
@@ -474,8 +503,9 @@ public static class TrackerChecker
             return resolved;
         }
 
-        LogDoh($"所有 DoH 服务器均失败，拒绝回退到 UDP/System DNS: {host}");
-        return Array.Empty<IPAddress>();
+        var message = $"所有 DoH 服务器均失败，拒绝回退到 UDP/System DNS: {host}";
+        LogDoh(message);
+        throw new IOException(message);
     }
 
     // ---------- DoH ----------
@@ -752,10 +782,15 @@ public static class TrackerChecker
                     throw new InvalidOperationException($"cached DNS error for {host}");
                 DnsCache.TryRemove(host, out _);
             }
-            else if (DateTime.UtcNow - cached.Ts < DnsCacheTtl)
+            else
             {
-                LogCache($"hit {host} -> {string.Join(",", cached.Addrs)}");
-                return cached.Addrs.Select(IPAddress.Parse).ToArray();
+                var ttl = cached.Addrs.Length == 0 ? DnsNegativeTtl : DnsCacheTtl;
+                if (DateTime.UtcNow - cached.Ts < ttl)
+                {
+                    LogCache($"hit {host} -> {string.Join(",", cached.Addrs)}");
+                    return cached.Addrs.Select(IPAddress.Parse).ToArray();
+                }
+                DnsCache.TryRemove(host, out _);
             }
         }
 
@@ -763,20 +798,45 @@ public static class TrackerChecker
         await gate.WaitAsync(ct);
         try
         {
-            if (DnsCache.TryGetValue(host, out cached) && !cached.IsErr &&
-                DateTime.UtcNow - cached.Ts < DnsCacheTtl)
+            if (DnsCache.TryGetValue(host, out cached))
             {
-                LogCache($"hit (singleflight) {host} -> {string.Join(",", cached.Addrs)}");
-                return cached.Addrs.Select(IPAddress.Parse).ToArray();
+                var age = DateTime.UtcNow - cached.Ts;
+                if (cached.IsErr && age < DnsNegativeTtl)
+                    throw new InvalidOperationException($"cached DNS error for {host}");
+                var ttl = cached.Addrs.Length == 0 ? DnsNegativeTtl : DnsCacheTtl;
+                if (!cached.IsErr && age < ttl)
+                {
+                    LogCache($"hit (singleflight) {host} -> {string.Join(",", cached.Addrs)}");
+                    return cached.Addrs.Select(IPAddress.Parse).ToArray();
+                }
+                DnsCache.TryRemove(host, out _);
             }
 
             using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct);
             linked.CancelAfter(DnsTimeout);
-            var ips = await LookupIpWithHostsAsync(host, linked.Token);
+            IPAddress[] ips;
+            try
+            {
+                ips = await LookupIpWithHostsAsync(host, linked.Token);
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch
+            {
+                // Resolver outages/timeouts are cached separately from valid
+                // negative DNS answers, with a short retry window.
+                DnsCache[host] = new DnsCacheEntry(Array.Empty<string>(), DateTime.UtcNow, true);
+                throw;
+            }
+
             if (ips.Length == 0)
             {
-                DnsCache[host] = new DnsCacheEntry(Array.Empty<string>(), DateTime.UtcNow, true);
-                throw new InvalidOperationException($"DNS lookup failed for {host}");
+                // Valid NXDOMAIN/NODATA is a short-lived negative answer,
+                // not a DoH resolver outage.
+                DnsCache[host] = new DnsCacheEntry(Array.Empty<string>(), DateTime.UtcNow, false);
+                return Array.Empty<IPAddress>();
             }
 
             var addrs = ips.Select(ip => ip.ToString()).ToArray();
@@ -789,17 +849,73 @@ public static class TrackerChecker
         }
     }
 
+    internal static bool IsUnsafeDestinationAddress(IPAddress address)
+    {
+        if (address.IsIPv4MappedToIPv6)
+            address = address.MapToIPv4();
+
+        if (IPAddress.IsLoopback(address) ||
+            address.Equals(IPAddress.Any) ||
+            address.Equals(IPAddress.IPv6Any) ||
+            address.IsIPv6LinkLocal ||
+            address.IsIPv6SiteLocal ||
+            address.IsIPv6UniqueLocal ||
+            address.IsIPv6Multicast)
+            return true;
+
+        var bytes = address.GetAddressBytes();
+        if (address.AddressFamily == AddressFamily.InterNetworkV6)
+        {
+            // Only global-unicast 2000::/3 addresses are eligible. This
+            // excludes unspecified, loopback, ULA, link-local, multicast,
+            // IPv4 translation/embedding and other non-global address space.
+            if ((bytes[0] & 0xE0) != 0x20)
+                return true;
+
+            // IANA special-purpose IPv6 ranges within 2000::/3:
+            // 2001::/23 (protocol assignments, Teredo, ORCHID, documentation),
+            // 2002::/16 (6to4), and 3fff::/20 (documentation).
+            if ((bytes[0] == 0x20 && bytes[1] == 0x01 && (bytes[2] & 0xfe) == 0) ||
+                (bytes[0] == 0x20 && bytes[1] == 0x01 && bytes[2] == 0x0d && bytes[3] == 0xb8) ||
+                (bytes[0] == 0x20 && bytes[1] == 0x02) ||
+                (bytes[0] == 0x3f && bytes[1] == 0xff && (bytes[2] & 0xf0) == 0))
+                return true;
+
+            return false;
+        }
+
+        if (address.AddressFamily != AddressFamily.InterNetwork)
+            return true;
+
+        var a = bytes[0];
+        var b = bytes[1];
+        var third = bytes[2];
+
+        // IPv4 special-purpose ranges: this deliberately blocks the complete
+        // 192.0.0.0/24 and 198.51.100.0/24 ranges, not just selected hosts.
+        return a == 0 || a == 10 || a == 127 ||
+               (a == 100 && b >= 64 && b <= 127) ||
+               (a == 169 && b == 254) ||
+               (a == 172 && b >= 16 && b <= 31) ||
+               (a == 192 && (b == 0 || b == 168)) ||
+               (a == 192 && b == 88 && third == 99) ||
+               (a == 198 && (b == 18 || b == 19 || (b == 51 && third == 100))) ||
+               (a == 203 && b == 0 && third == 113) ||
+               a >= 224;
+    }
+
     private static async Task<Stream> ConnectWithDnsAsync(
         string host, int port, bool ipv4Only, bool ipv6Only, CancellationToken ct)
     {
         var ips = await CachedLookupAsync(host, ct);
         var candidates = ips.Where(ip =>
-            ipv4Only ? ip.AddressFamily == AddressFamily.InterNetwork :
-            ipv6Only ? ip.AddressFamily == AddressFamily.InterNetworkV6 :
-            true).ToArray();
+            !IsUnsafeDestinationAddress(ip) &&
+            (ipv4Only ? ip.AddressFamily == AddressFamily.InterNetwork :
+             ipv6Only ? ip.AddressFamily == AddressFamily.InterNetworkV6 :
+             true)).ToArray();
 
         if (candidates.Length == 0)
-            throw new InvalidOperationException($"no suitable IP address for {host}");
+            throw new InvalidOperationException($"no suitable public IP address for {host}");
 
         Exception? lastError = null;
         foreach (var target in candidates)
@@ -882,7 +998,7 @@ public static class TrackerChecker
             }
 
             if (Socks5Proxy is not null)
-                return await Socks5ConnectAsync(Socks5Proxy, host, port, ct);
+                return await Socks5ConnectTrackerAsync(Socks5Proxy, host, port, ipv4Only, ipv6Only, ct);
 
             return await ConnectWithDnsAsync(host, port, ipv4Only, ipv6Only, ct);
         };
@@ -904,6 +1020,38 @@ public static class TrackerChecker
     // ==================================================================
     //  SOCKS5
     // ==================================================================
+    private static async Task<Stream> Socks5ConnectTrackerAsync(
+        Socks5Options proxy, string destHost, int destPort,
+        bool ipv4Only, bool ipv6Only, CancellationToken ct)
+    {
+        // Resolve tracker destinations locally through DoH and validate every
+        // candidate before asking the proxy to connect to a numeric address.
+        // This prevents remote SOCKS DNS from bypassing the SSRF address policy.
+        var addresses = await CachedLookupAsync(destHost, ct);
+        var candidates = addresses.Where(ip =>
+            !IsUnsafeDestinationAddress(ip) &&
+            (ipv4Only ? ip.AddressFamily == AddressFamily.InterNetwork :
+             ipv6Only ? ip.AddressFamily == AddressFamily.InterNetworkV6 :
+             true)).ToArray();
+
+        if (candidates.Length == 0)
+            throw new InvalidOperationException($"no suitable public IP address for proxied tracker {destHost}");
+
+        Exception? lastError = null;
+        foreach (var address in candidates)
+        {
+            ct.ThrowIfCancellationRequested();
+            try
+            {
+                return await Socks5ConnectAsync(proxy, address.ToString(), destPort, ct);
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+            catch (Exception ex) { lastError = ex; }
+        }
+
+        throw new IOException($"Unable to connect through SOCKS5 to {destHost}:{destPort}.", lastError);
+    }
+
     private static async Task<Stream> Socks5ConnectAsync(
         Socks5Options proxy, string destHost, int destPort, CancellationToken ct)
     {
@@ -1292,22 +1440,18 @@ public static class TrackerChecker
         string trackerUrl, string infoHash, bool useCompact0, CancellationToken ct)
     {
         var compact = !useCompact0;
-        var (alive4, ping4, has6InResp4, _) = await CheckHttpWithFamilyAsync(
+        var (alive4, ping4, _, _) = await CheckHttpWithFamilyAsync(
             trackerUrl, infoHash, compact, true, false, ct);
-        var has4 = alive4;
-        long? bestPing = has4 ? ping4 : null;
-        var has6 = has4 && has6InResp4;
+        var (alive6, ping6, _, _) = await CheckHttpWithFamilyAsync(
+            trackerUrl, infoHash, compact, false, true, ct);
 
-        if (!has6)
-        {
-            var (alive6, ping6, _, _) = await CheckHttpWithFamilyAsync(
-                trackerUrl, infoHash, compact, false, true, ct);
-            if (alive6)
-            {
-                has6 = true;
-                if (bestPing is null || ping6 < bestPing) bestPing = ping6;
-            }
-        }
+        // Endpoint address-family reachability is measured by an actual
+        // connection over that family, never inferred from peers in an announce
+        // response (which describe peer availability, not tracker reachability).
+        var has4 = alive4;
+        var has6 = alive6;
+        long? bestPing = has4 ? ping4 : null;
+        if (has6 && (bestPing is null || ping6 < bestPing)) bestPing = ping6;
 
         return (has4, has6) switch
         {
@@ -1529,9 +1673,11 @@ public static class TrackerChecker
             return (false, null, false, ex.Message);
         }
 
-        var candidates = ips.Where(ip => ipv6Only
-            ? ip.AddressFamily == AddressFamily.InterNetworkV6
-            : ip.AddressFamily == AddressFamily.InterNetwork).ToArray();
+        var candidates = ips.Where(ip =>
+            !IsUnsafeDestinationAddress(ip) &&
+            (ipv6Only
+                ? ip.AddressFamily == AddressFamily.InterNetworkV6
+                : ip.AddressFamily == AddressFamily.InterNetwork)).ToArray();
         if (candidates.Length == 0)
         {
             LogUdp($"✗ {trackerUrl} 无合适 IP（{string.Join(",", ips.Select(i => i.ToString()))}）");
@@ -1783,8 +1929,9 @@ public static class TrackerChecker
             CreateHandler(ipv4Only, ipv6Only), disposeHandler: true);
         using var ws = new ClientWebSocket();
         ws.Options.SetRequestHeader("User-Agent", "WebTorrent/1.0");
-        if (InsecureSkip)
-            ws.Options.RemoteCertificateValidationCallback = (_, _, _, _) => true;
+        // TLS validation belongs to CreateHandler's SslOptions because ConnectAsync
+        // uses the custom HttpMessageInvoker. Setting it on ClientWebSocketOptions
+        // at the same time causes a runtime configuration exception.
 
         LogWss($"{family} {trackerUrl}");
         var sw = Stopwatch.StartNew();
