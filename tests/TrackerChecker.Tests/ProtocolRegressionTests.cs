@@ -9,6 +9,12 @@ namespace TrackerChecker.Tests;
 public sealed class ProtocolRegressionTests
 {
     [Fact]
+    public void Http_UserAgentProductTokens_AreAllValid()
+    {
+        Assert.True(global::TrackerChecker.TrackerChecker.AreConfiguredUserAgentsValid());
+    }
+
+    [Fact]
     public void Bencode_ValidAnnounceResponse_IsAccepted()
     {
         var response = Encoding.ASCII.GetBytes("d8:intervali180e5:peers0:e");
