@@ -807,17 +807,53 @@ public static class TrackerChecker
         }
     }
 
+    internal static bool IsUnsafeDestinationAddress(IPAddress address)
+    {
+        if (address.IsIPv4MappedToIPv6)
+            address = address.MapToIPv4();
+
+        if (IPAddress.IsLoopback(address) ||
+            address.Equals(IPAddress.Any) ||
+            address.Equals(IPAddress.IPv6Any) ||
+            address.IsIPv6LinkLocal ||
+            address.IsIPv6SiteLocal ||
+            address.IsIPv6UniqueLocal ||
+            address.IsIPv6Multicast)
+            return true;
+
+        if (address.AddressFamily != AddressFamily.InterNetwork)
+            return false;
+
+        var bytes = address.GetAddressBytes();
+        var a = bytes[0];
+        var b = bytes[1];
+        var d = bytes[2];
+
+        // Exclude non-public, link-local, multicast, and special-purpose IPv4
+        // ranges so an untrusted tracker list cannot probe local services or
+        // cloud metadata endpoints from the CI runner.
+        return a == 0 || a == 10 || a == 127 ||
+               (a == 100 && b >= 64 && b <= 127) ||
+               (a == 169 && b == 254) ||
+               (a == 172 && b >= 16 && b <= 31) ||
+               (a == 192 && (b == 168 || (b == 0 && (d == 0 || d == 2)))) ||
+               (a == 198 && (b == 18 || b == 19 || (b == 51 && d == 100))) ||
+               (a == 203 && b == 0 && d == 113) ||
+               a >= 224;
+    }
+
     private static async Task<Stream> ConnectWithDnsAsync(
         string host, int port, bool ipv4Only, bool ipv6Only, CancellationToken ct)
     {
         var ips = await CachedLookupAsync(host, ct);
         var candidates = ips.Where(ip =>
-            ipv4Only ? ip.AddressFamily == AddressFamily.InterNetwork :
-            ipv6Only ? ip.AddressFamily == AddressFamily.InterNetworkV6 :
-            true).ToArray();
+            !IsUnsafeDestinationAddress(ip) &&
+            (ipv4Only ? ip.AddressFamily == AddressFamily.InterNetwork :
+             ipv6Only ? ip.AddressFamily == AddressFamily.InterNetworkV6 :
+             true)).ToArray();
 
         if (candidates.Length == 0)
-            throw new InvalidOperationException($"no suitable IP address for {host}");
+            throw new InvalidOperationException($"no suitable public IP address for {host}");
 
         Exception? lastError = null;
         foreach (var target in candidates)
@@ -1547,9 +1583,11 @@ public static class TrackerChecker
             return (false, null, false, ex.Message);
         }
 
-        var candidates = ips.Where(ip => ipv6Only
-            ? ip.AddressFamily == AddressFamily.InterNetworkV6
-            : ip.AddressFamily == AddressFamily.InterNetwork).ToArray();
+        var candidates = ips.Where(ip =>
+            !IsUnsafeDestinationAddress(ip) &&
+            (ipv6Only
+                ? ip.AddressFamily == AddressFamily.InterNetworkV6
+                : ip.AddressFamily == AddressFamily.InterNetwork)).ToArray();
         if (candidates.Length == 0)
         {
             LogUdp($"✗ {trackerUrl} 无合适 IP（{string.Join(",", ips.Select(i => i.ToString()))}）");
