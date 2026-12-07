@@ -67,7 +67,7 @@ public static class TrackerChecker
     private static readonly string PeerIdPrefix = "-RS0001-" + RandomNumeric(12);
     private static readonly string[] UserAgents =
     {
-        "qBittorrent/4.6.0", "Transmission/3.00", "uTorrent/2210(25302)",
+        "qBittorrent/4.6.0", "Transmission/3.00", "uTorrent/2210 (25302)",
         "BitTorrent/7.10.5", "Deluge/2.0.3", "aria2/1.36.0", "libtorrent/1.2.18.0"
     };
 
@@ -309,6 +309,9 @@ public static class TrackerChecker
 
     private static int RandomInt(int min, int max) => Random.Shared.Next(min, max);
     private static string RandomUa() => UserAgents[RandomInt(0, UserAgents.Length)];
+
+    internal static bool AreConfiguredUserAgentsValid() =>
+        UserAgents.All(value => ProductInfoHeaderValue.TryParse(value, out _));
 
     public static string ParseTrackerLine(string line)
     {
@@ -763,11 +766,17 @@ public static class TrackerChecker
         await gate.WaitAsync(ct);
         try
         {
-            if (DnsCache.TryGetValue(host, out cached) && !cached.IsErr &&
-                DateTime.UtcNow - cached.Ts < DnsCacheTtl)
+            if (DnsCache.TryGetValue(host, out cached))
             {
-                LogCache($"hit (singleflight) {host} -> {string.Join(",", cached.Addrs)}");
-                return cached.Addrs.Select(IPAddress.Parse).ToArray();
+                var age = DateTime.UtcNow - cached.Ts;
+                if (cached.IsErr && age < DnsNegativeTtl)
+                    throw new InvalidOperationException($"cached DNS error for {host}");
+                if (!cached.IsErr && age < DnsCacheTtl)
+                {
+                    LogCache($"hit (singleflight) {host} -> {string.Join(",", cached.Addrs)}");
+                    return cached.Addrs.Select(IPAddress.Parse).ToArray();
+                }
+                DnsCache.TryRemove(host, out _);
             }
 
             using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -1783,8 +1792,9 @@ public static class TrackerChecker
             CreateHandler(ipv4Only, ipv6Only), disposeHandler: true);
         using var ws = new ClientWebSocket();
         ws.Options.SetRequestHeader("User-Agent", "WebTorrent/1.0");
-        if (InsecureSkip)
-            ws.Options.RemoteCertificateValidationCallback = (_, _, _, _) => true;
+        // TLS validation belongs to CreateHandler's SslOptions because ConnectAsync
+        // uses the custom HttpMessageInvoker. Setting it on ClientWebSocketOptions
+        // at the same time causes a runtime configuration exception.
 
         LogWss($"{family} {trackerUrl}");
         var sw = Stopwatch.StartNew();
