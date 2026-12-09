@@ -121,6 +121,7 @@ http://123.245.62.21:6969/announce
 http://123.245.62.37:6969/announce
 http://123.245.62.39:6969/announce
 http://123.245.62.3:6969/announce
+http://123.245.62.40:6969/announce
 http://123.245.62.41:6969/announce
 http://123.245.62.47:6969/announce
 http://123.245.62.50:6969/announce
@@ -873,6 +874,7 @@ http://83.6.234.75:6969/announce
 http://83.6.237.118:6969/announce
 http://84.16.233.232/tracker/announce.php
 http://85.121.5.80:6969/announce
+http://85.17.12.232:6969/announce
 http://85.17.19.180/announce
 http://85.219.133.18:6969/announce
 http://87.110.238.140:6969/announce
