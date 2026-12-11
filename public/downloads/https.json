@@ -33,7 +33,7 @@
     "Url": "https://1.tracker.eu.org/announce",
     "Status": "ALIVE",
     "Protocol": "https",
-    "PingMs": 45,
+    "PingMs": 32,
     "SupportsIPv4": true
   },
   {
@@ -85,7 +85,7 @@
     "Url": "https://1337.abcvg.info/announce",
     "Status": "ALIVE",
     "Protocol": "https",
-    "PingMs": 355,
+    "PingMs": 206,
     "SupportsIPv4": true
   },
   {
@@ -142,7 +142,7 @@
     "Url": "https://2.tracker.eu.org/announce",
     "Status": "ALIVE",
     "Protocol": "https",
-    "PingMs": 56,
+    "PingMs": 48,
     "SupportsIPv4": true
   },
   {
@@ -169,7 +169,7 @@
     "Url": "https://3.tracker.eu.org/announce",
     "Status": "ALIVE",
     "Protocol": "https",
-    "PingMs": 49,
+    "PingMs": 44,
     "SupportsIPv4": true
   },
   {
@@ -191,7 +191,7 @@
     "Url": "https://4.tracker.eu.org/announce",
     "Status": "ALIVE",
     "Protocol": "https",
-    "PingMs": 43,
+    "PingMs": 41,
     "SupportsIPv4": true
   },
   {
@@ -213,7 +213,7 @@
     "Url": "https://5.tracker.eu.org/announce",
     "Status": "ALIVE",
     "Protocol": "https",
-    "PingMs": 45,
+    "PingMs": 46,
     "SupportsIPv4": true
   },
   {
@@ -1175,7 +1175,7 @@
     "Url": "https://tracker.7471.top/announce",
     "Status": "ALIVE",
     "Protocol": "https",
-    "PingMs": 207,
+    "PingMs": 121,
     "SupportsIPv4": true
   },
   {
@@ -1217,7 +1217,7 @@
     "Url": "https://tracker.augrains.com/announce",
     "Status": "ALIVE",
     "Protocol": "https",
-    "PingMs": 44,
+    "PingMs": 225,
     "SupportsIPv4": true
   },
   {
@@ -1434,7 +1434,7 @@
     "Url": "https://tracker.foreverpirates.co/announce",
     "Status": "ALIVE",
     "Protocol": "https",
-    "PingMs": 216,
+    "PingMs": 171,
     "SupportsIPv4": true
   },
   {
@@ -1876,7 +1876,7 @@
     "Url": "https://tracker.qingwapt.org/announce",
     "Status": "ALIVE",
     "Protocol": "https",
-    "PingMs": 243,
+    "PingMs": 189,
     "SupportsIPv4": true
   },
   {
@@ -2008,7 +2008,7 @@
     "Url": "https://tracker.vectahosting.eu/announce",
     "Status": "ALIVE",
     "Protocol": "https",
-    "PingMs": 1514,
+    "PingMs": 1365,
     "SupportsIPv4": true
   },
   {
@@ -2020,7 +2020,7 @@
     "Url": "https://tracker.vectahosting.eu:8443/announce",
     "Status": "ALIVE",
     "Protocol": "https",
-    "PingMs": 1517,
+    "PingMs": 1363,
     "SupportsIPv4": true
   },
   {
@@ -2182,7 +2182,7 @@
     "Url": "https://tycho.sytes.net/announce",
     "Status": "ALIVE",
     "Protocol": "https",
-    "PingMs": 1063,
+    "PingMs": 901,
     "SupportsIPv4": true
   },
   {
