@@ -315,6 +315,7 @@ http://179.118.129.138:6969/announce
 http://179.118.129.194:6969/announce
 http://179.118.132.77:6969/announce
 http://179.118.133.224:6969/announce
+http://179.118.133.24:6969/announce
 http://179.145.51.235:6969/announce
 http://179.146.54.147:6969/announce
 http://179.146.54.238:6969/announce

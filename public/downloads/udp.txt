@@ -260,6 +260,7 @@ udp://178.33.73.26:2710/announce
 udp://179.118.129.138:6969/announce
 udp://179.118.129.194:6969/announce
 udp://179.118.132.77:6969/announce
+udp://179.118.133.24:6969/announce
 udp://179.146.54.147:6969/announce
 udp://179.146.54.238:6969/announce
 udp://179.175.247.60:6969/announce
@@ -418,6 +419,7 @@ udp://193.164.155.221:6969/announce
 udp://193.177.162.187:6969/announce
 udp://193.187.90.12:6969/announce
 udp://193.218.118.220:6969/announce
+udp://193.218.118.90:1337/announce
 udp://193.233.161.213:6969/announce
 udp://193.34.92.5:80/announce
 udp://193.37.214.12:6969/announce
