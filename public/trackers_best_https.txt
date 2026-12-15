@@ -10,4 +10,3 @@ https://tracker.foreverpirates.co/announce
 https://tracker.qingwapt.org/announce
 https://tracker.vectahosting.eu/announce
 https://tracker.vectahosting.eu:8443/announce
-https://tycho.sytes.net/announce

@@ -2487,6 +2487,7 @@ udp://121.14.98.151:9090/announce
 udp://121.199.16.229:6969/announce
 udp://122.116.144.108:6969/announce
 udp://122.179.83.96:31299/announce
+udp://123.245.62.40:6969/announce
 udp://123.245.62.58:6969/announce
 udp://123.245.62.62:6969/announce
 udp://125.227.79.123:6969/announce
@@ -2501,6 +2502,7 @@ udp://135.125.106.92:6969/announce
 udp://135.125.198.235:1984/announce
 udp://135.125.202.143:6969/announce
 udp://135.125.236.64:6969/announce
+udp://135.126.26.82:6969/announce
 udp://135.181.197.114:1337/announce
 udp://138.124.183.78:6969/announce
 udp://138.186.10.167:1337/announce
@@ -4136,6 +4138,7 @@ udp://tracker.openbittorrent.com:6969/announce
 udp://tracker.openbittorrent.com:80/announce
 udp://tracker.openbittorrent.com:80/announce.php
 udp://tracker.openbtba.com:6969/announce
+udp://tracker.openface.co:6969/announce
 udp://tracker.opentorrent.top:6969/announce
 udp://tracker.opentrackr.com:1337/announce
 udp://tracker.opentrackr.com:6969/announce
