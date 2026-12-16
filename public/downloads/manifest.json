@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-12-16T07:47:02.503Z",
-  "total": 4405,
+  "generatedAt": "2026-12-16T22:58:52.988Z",
+  "total": 4404,
   "protocols": [
     {
       "name": "http",
-      "count": 1958
+      "count": 1957
     },
     {
       "name": "https",

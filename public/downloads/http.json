@@ -21,8 +21,10 @@
   },
   {
     "Url": "http://0123456789nonexistent.com/announce",
-    "Status": "DEAD",
-    "Protocol": "http"
+    "Status": "ALIVE",
+    "Protocol": "http",
+    "PingMs": 81,
+    "SupportsIPv4": true
   },
   {
     "Url": "http://0205.uptm.ch:6969/announce",
@@ -33,7 +35,7 @@
     "Url": "http://0d.kebhana.mx:443/announce",
     "Status": "ALIVE",
     "Protocol": "http",
-    "PingMs": 211,
+    "PingMs": 86,
     "SupportsIPv4": true
   },
   {
@@ -617,11 +619,6 @@
     "Protocol": "http"
   },
   {
-    "Url": "http://123.245.62.40:6969/announce",
-    "Status": "DEAD",
-    "Protocol": "http"
-  },
-  {
     "Url": "http://123.245.62.41:6969/announce",
     "Status": "DEAD",
     "Protocol": "http"
@@ -785,7 +782,7 @@
     "Url": "http://1337.abcvg.info/announce",
     "Status": "ALIVE",
     "Protocol": "http",
-    "PingMs": 256,
+    "PingMs": 261,
     "SupportsIPv4": true
   },
   {
@@ -797,14 +794,14 @@
     "Url": "http://135.125.198.235/announce",
     "Status": "ALIVE",
     "Protocol": "http",
-    "PingMs": 305,
+    "PingMs": 333,
     "SupportsIPv4": true
   },
   {
     "Url": "http://135.125.198.235:2710/announce",
     "Status": "ALIVE",
     "Protocol": "http",
-    "PingMs": 309,
+    "PingMs": 339,
     "SupportsIPv4": true
   },
   {
@@ -1741,7 +1738,7 @@
     "Url": "http://185.126.65.92:6969/announce",
     "Status": "ALIVE",
     "Protocol": "http",
-    "PingMs": 280,
+    "PingMs": 295,
     "SupportsIPv4": true
   },
   {
@@ -3153,20 +3150,20 @@
     "Url": "http://34.66.57.33:1337/announce",
     "Status": "ALIVE",
     "Protocol": "http",
-    "PingMs": 113,
+    "PingMs": 77,
     "SupportsIPv4": true
   },
   {
     "Url": "http://34.66.57.33:2701/announce",
-    "Status": "ALIVE",
-    "Protocol": "http",
-    "PingMs": 110,
-    "SupportsIPv4": true
+    "Status": "DEAD",
+    "Protocol": "http"
   },
   {
     "Url": "http://34.66.57.33:2710/announce",
-    "Status": "DEAD",
-    "Protocol": "http"
+    "Status": "ALIVE",
+    "Protocol": "http",
+    "PingMs": 77,
+    "SupportsIPv4": true
   },
   {
     "Url": "http://34.66.57.33:443/announce",
@@ -5262,7 +5259,7 @@
     "Url": "http://bt1.xxxxbt.cc:6969/announce",
     "Status": "ALIVE",
     "Protocol": "http",
-    "PingMs": 762,
+    "PingMs": 1079,
     "SupportsIPv4": true
   },
   {
@@ -5322,8 +5319,10 @@
   },
   {
     "Url": "http://btracker.top:11451/announce",
-    "Status": "DEAD",
-    "Protocol": "http"
+    "Status": "ALIVE",
+    "Protocol": "http",
+    "PingMs": 83,
+    "SupportsIPv4": true
   },
   {
     "Url": "http://bttrack.9you.com/announce",
@@ -5357,13 +5356,17 @@
   },
   {
     "Url": "http://bulkpeers.com:2710/announce",
-    "Status": "DEAD",
-    "Protocol": "http"
+    "Status": "ALIVE",
+    "Protocol": "http",
+    "PingMs": 1088,
+    "SupportsIPv4": true
   },
   {
     "Url": "http://buny.uk:6969/announce",
-    "Status": "DEAD",
-    "Protocol": "http"
+    "Status": "ALIVE",
+    "Protocol": "http",
+    "PingMs": 84,
+    "SupportsIPv4": true
   },
   {
     "Url": "http://bvarf.tracker.sh:2086/announce",
@@ -5372,8 +5375,10 @@
   },
   {
     "Url": "http://bz.tracker.bz/announce",
-    "Status": "DEAD",
-    "Protocol": "http"
+    "Status": "ALIVE",
+    "Protocol": "http",
+    "PingMs": 76,
+    "SupportsIPv4": true
   },
   {
     "Url": "http://canardscitrons.nohost.me:6969/announce",
@@ -5794,7 +5799,7 @@
     "Url": "http://home.yxgz.club:6969/announce",
     "Status": "ALIVE",
     "Protocol": "http",
-    "PingMs": 1389,
+    "PingMs": 76,
     "SupportsIPv4": true
   },
   {
@@ -5989,8 +5994,10 @@
   },
   {
     "Url": "http://isk.richardsw.club:6969/announce",
-    "Status": "DEAD",
-    "Protocol": "http"
+    "Status": "ALIVE",
+    "Protocol": "http",
+    "PingMs": 101,
+    "SupportsIPv4": true
   },
   {
     "Url": "http://ix2.rutracker.net/announce",
@@ -6034,8 +6041,10 @@
   },
   {
     "Url": "http://jvavav.com/announce",
-    "Status": "DEAD",
-    "Protocol": "http"
+    "Status": "ALIVE",
+    "Protocol": "http",
+    "PingMs": 85,
+    "SupportsIPv4": true
   },
   {
     "Url": "http://kamikazee.duckdns.org:7777/announce",
@@ -6079,8 +6088,10 @@
   },
   {
     "Url": "http://kubanmedia.org:2710/announce",
-    "Status": "DEAD",
-    "Protocol": "http"
+    "Status": "ALIVE",
+    "Protocol": "http",
+    "PingMs": 42,
+    "SupportsIPv4": true
   },
   {
     "Url": "http://laxclax.ddns.net00/announce",
@@ -6264,8 +6275,10 @@
   },
   {
     "Url": "http://moviesb4time.biz/announce.php",
-    "Status": "DEAD",
-    "Protocol": "http"
+    "Status": "ALIVE",
+    "Protocol": "http",
+    "PingMs": 116,
+    "SupportsIPv4": true
   },
   {
     "Url": "http://mpggalaxy.mine.nu:6969/announce",
@@ -6356,7 +6369,7 @@
     "Url": "http://nyaa.tracker.wf:7777/announce",
     "Status": "ALIVE",
     "Protocol": "http",
-    "PingMs": 339,
+    "PingMs": 318,
     "SupportsIPv4": true
   },
   {
@@ -6376,10 +6389,8 @@
   },
   {
     "Url": "http://open-tracker.info:6969/announce",
-    "Status": "ALIVE",
-    "Protocol": "http",
-    "PingMs": 1402,
-    "SupportsIPv4": true
+    "Status": "DEAD",
+    "Protocol": "http"
   },
   {
     "Url": "http://open-v6.demonoid.ch:6969/announce",
@@ -6473,8 +6484,10 @@
   },
   {
     "Url": "http://open.trackerlist.xyz/announce",
-    "Status": "DEAD",
-    "Protocol": "http"
+    "Status": "ALIVE",
+    "Protocol": "http",
+    "PingMs": 1084,
+    "SupportsIPv4": true
   },
   {
     "Url": "http://open.va.wiki:900/announce",
@@ -6518,8 +6531,10 @@
   },
   {
     "Url": "http://opentracker.fr333dom.com:6666/announce",
-    "Status": "DEAD",
-    "Protocol": "http"
+    "Status": "ALIVE",
+    "Protocol": "http",
+    "PingMs": 87,
+    "SupportsIPv4": true
   },
   {
     "Url": "http://opentracker.i2p.rocks:6969/announce",
@@ -6828,8 +6843,10 @@
   },
   {
     "Url": "http://retracker.spark-rostov.ru/announce",
-    "Status": "DEAD",
-    "Protocol": "http"
+    "Status": "ALIVE",
+    "Protocol": "http",
+    "PingMs": 83,
+    "SupportsIPv4": true
   },
   {
     "Url": "http://retracker.spb.ru/announce.php",
@@ -6930,7 +6947,7 @@
     "Url": "http://sandrotracker.biz:1337/announce",
     "Status": "ALIVE",
     "Protocol": "http",
-    "PingMs": 286,
+    "PingMs": 77,
     "SupportsIPv4": true
   },
   {
@@ -6945,10 +6962,8 @@
   },
   {
     "Url": "http://seeders-paradise.org/announce",
-    "Status": "ALIVE",
-    "Protocol": "http",
-    "PingMs": 1324,
-    "SupportsIPv4": true
+    "Status": "DEAD",
+    "Protocol": "http"
   },
   {
     "Url": "http://servandroidkino.ru/announce",
@@ -7069,7 +7084,7 @@
     "Url": "http://sukebei.tracker.wf:8888/announce",
     "Status": "ALIVE",
     "Protocol": "http",
-    "PingMs": 314,
+    "PingMs": 318,
     "SupportsIPv4": true
   },
   {
@@ -7184,8 +7199,10 @@
   },
   {
     "Url": "http://theheartofchronic.com/announce.php",
-    "Status": "DEAD",
-    "Protocol": "http"
+    "Status": "ALIVE",
+    "Protocol": "http",
+    "PingMs": 79,
+    "SupportsIPv4": true
   },
   {
     "Url": "http://thetracker.org/announce",
@@ -7314,10 +7331,8 @@
   },
   {
     "Url": "http://torrent.hificode.in:6969/announce",
-    "Status": "ALIVE",
-    "Protocol": "http",
-    "PingMs": 983,
-    "SupportsIPv4": true
+    "Status": "DEAD",
+    "Protocol": "http"
   },
   {
     "Url": "http://torrent.jiwang.cc/announce",
@@ -7371,10 +7386,8 @@
   },
   {
     "Url": "http://torrentclub.tech:6969/announce",
-    "Status": "ALIVE",
-    "Protocol": "http",
-    "PingMs": 1885,
-    "SupportsIPv4": true
+    "Status": "DEAD",
+    "Protocol": "http"
   },
   {
     "Url": "http://torrentino.net:4444/announce",
@@ -7423,8 +7436,10 @@
   },
   {
     "Url": "http://torrentsmd.me:8080/announce",
-    "Status": "DEAD",
-    "Protocol": "http"
+    "Status": "ALIVE",
+    "Protocol": "http",
+    "PingMs": 77,
+    "SupportsIPv4": true
   },
   {
     "Url": "http://torrenttracker.nwc.acsalaska.net:6969/announce",
@@ -7733,10 +7748,8 @@
   },
   {
     "Url": "http://tracker.bz/announce",
-    "Status": "ALIVE",
-    "Protocol": "http",
-    "PingMs": 1653,
-    "SupportsIPv4": true
+    "Status": "DEAD",
+    "Protocol": "http"
   },
   {
     "Url": "http://tracker.calculate.ru:6969/announce",
@@ -7885,10 +7898,8 @@
   },
   {
     "Url": "http://tracker.dmcomic.org:2710/announce",
-    "Status": "ALIVE",
-    "Protocol": "http",
-    "PingMs": 370,
-    "SupportsIPv4": true
+    "Status": "DEAD",
+    "Protocol": "http"
   },
   {
     "Url": "http://tracker.dmhy.org00/announce",
@@ -8142,10 +8153,8 @@
   },
   {
     "Url": "http://tracker.ipv6tracker.org/announce",
-    "Status": "ALIVE",
-    "Protocol": "http",
-    "PingMs": 468,
-    "SupportsIPv4": true
+    "Status": "DEAD",
+    "Protocol": "http"
   },
   {
     "Url": "http://tracker.ipv6tracker.ru/announce",
@@ -8159,10 +8168,8 @@
   },
   {
     "Url": "http://tracker.iro.moe/announce",
-    "Status": "ALIVE",
-    "Protocol": "http",
-    "PingMs": 1632,
-    "SupportsIPv4": true
+    "Status": "DEAD",
+    "Protocol": "http"
   },
   {
     "Url": "http://tracker.ismaarino.com:8880/announce",
@@ -8281,8 +8288,10 @@
   },
   {
     "Url": "http://tracker.lintk.me:2710/announce",
-    "Status": "DEAD",
-    "Protocol": "http"
+    "Status": "ALIVE",
+    "Protocol": "http",
+    "PingMs": 5197,
+    "SupportsIPv4": true
   },
   {
     "Url": "http://tracker.linvk.com:443/announce",
@@ -8366,8 +8375,10 @@
   },
   {
     "Url": "http://tracker.moxing.party:6969/announce",
-    "Status": "DEAD",
-    "Protocol": "http"
+    "Status": "ALIVE",
+    "Protocol": "http",
+    "PingMs": 2156,
+    "SupportsIPv4": true
   },
   {
     "Url": "http://tracker.mrhei.tech:666/announce",
@@ -8383,7 +8394,7 @@
     "Url": "http://tracker.mywaifu.best:6969/announce",
     "Status": "ALIVE",
     "Protocol": "http",
-    "PingMs": 290,
+    "PingMs": 289,
     "SupportsIPv4": true
   },
   {
@@ -8420,7 +8431,7 @@
     "Url": "http://tracker.nucozer-tracker.ml:2710/announce",
     "Status": "ALIVE",
     "Protocol": "http",
-    "PingMs": 343,
+    "PingMs": 108,
     "SupportsIPv4": true
   },
   {
@@ -8552,7 +8563,7 @@
     "Url": "http://tracker.privateseedbox.xyz:2710/announce",
     "Status": "ALIVE",
     "Protocol": "http",
-    "PingMs": 302,
+    "PingMs": 333,
     "SupportsIPv4": true
   },
   {
@@ -9087,10 +9098,8 @@
   },
   {
     "Url": "http://tracker1.infohash.org/announce",
-    "Status": "ALIVE",
-    "Protocol": "http",
-    "PingMs": 888,
-    "SupportsIPv4": true
+    "Status": "DEAD",
+    "Protocol": "http"
   },
   {
     "Url": "http://tracker1.itzmx.com80/announce",
@@ -9269,8 +9278,10 @@
   },
   {
     "Url": "http://tracker810.xyz:11450/announce",
-    "Status": "DEAD",
-    "Protocol": "http"
+    "Status": "ALIVE",
+    "Protocol": "http",
+    "PingMs": 84,
+    "SupportsIPv4": true
   },
   {
     "Url": "http://tracker9.bol.bg/announce",
@@ -9714,10 +9725,8 @@
   },
   {
     "Url": "http://www.torrentsnipe.info:2701/announce",
-    "Status": "ALIVE",
-    "Protocol": "http",
-    "PingMs": 212,
-    "SupportsIPv4": true
+    "Status": "DEAD",
+    "Protocol": "http"
   },
   {
     "Url": "http://www.tribalmixes.com/announce",
