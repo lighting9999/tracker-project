@@ -2,7 +2,6 @@ udp://103.27.158.117:1914/announce
 udp://109.201.134.183:80/announce
 udp://118.196.100.63:6969/announce
 udp://120.78.150.131:6969/announce
-udp://123.245.62.40:6969/announce
 udp://135.125.198.235:1984/announce
 udp://135.125.236.64:6969/announce
 udp://135.126.26.82:6969/announce
@@ -58,7 +57,6 @@ udp://5.255.124.190:6969/announce
 udp://51.15.41.46:6969/announce
 udp://51.222.82.36:6969/announce
 udp://51.81.222.188:6969/announce
-udp://52.58.128.163:6969/announce
 udp://60.172.236.18:6969/announce
 udp://65.109.28.17:6969/announce
 udp://65.109.28.33:6969/announce
@@ -78,6 +76,7 @@ udp://94.23.207.177:6969/announce
 udp://95.217.80.20:6969/announce
 udp://95.217.80.22:6969/announce
 udp://admin.52ywp.com:6969/announce
+udp://anime-tracker.aruku.kro.kr:8081/announce
 udp://announce.augrains.com:6969/announce
 udp://archive.torrentonline.cc:42069/announce
 udp://atrack.pow7.com:6969/announce
@@ -92,11 +91,10 @@ udp://discover.curiousfacts.blog:6969/announce
 udp://evan.im:6969/announce
 udp://exodus.desync.com:6969/announce
 udp://explodie.org:6969/announce
-udp://hidden.torrentonline.cc:42069/announce
 udp://ipv4announce.sktorrent.eu:6969/announce
 udp://kolankoalastree.newtrackon.co.nz:1337/announce
+udp://kubanmedia.org:2710/announce
 udp://leet-tracker.moe:1337/announce
-udp://leet-tracker.moe:23861/announce
 udp://mail.segso.net:6969/announce
 udp://martin-gebhardt.eu:25/announce
 udp://node01.edge-team.cc:42069/announce
@@ -114,8 +112,8 @@ udp://pow7.com/announce
 udp://pubt.in:2710/announce
 udp://retracker01-msk-virt.corbina.net/announce
 udp://retracker01-msk-virt.corbina.net:80/announce
-udp://sandrotracker.biz:1337/announce
 udp://santost12.xyz:6969/announce
+udp://secure.pow7.com:6969/announce
 udp://seedpeer.net:6969/announce
 udp://stairs.lat:6969/announce
 udp://su-data.com:6969/announce
@@ -124,8 +122,8 @@ udp://t.zerg.pw:1337/announce
 udp://t.zerg.pw:6969/announce
 udp://t1.itrus.su:1212/announce
 udp://t1.pow7.com:6969/announce
+udp://t1.torrentstream.org:2710/announce
 udp://t2.itrus.su:1212/announce
-udp://t2.pow7.com:6969/announce
 udp://teamspeak.value-wolf.org:6969/announce
 udp://torrent.tracker.durukanbal.com:6969/announce
 udp://torrentclub.space:6969/announce
@@ -139,13 +137,13 @@ udp://tracker.auctor.tv:6969/announce
 udp://tracker.bittor.pw:1337/announce
 udp://tracker.bunk.im:6969/announce
 udp://tracker.cn.nyaa.net:6969/announce
-udp://tracker.dhitechnical.com:6969/announce
 udp://tracker.dler.com:6969/announce
 udp://tracker.dler.org:6969/announce
 udp://tracker.ducks.party:1984/announce
 udp://tracker.edkj.club:6969/announce
 udp://tracker.evergarden.uk:1914/announce
 udp://tracker.fastpeer.top:6969/announce
+udp://tracker.filemail.com:6969/announce
 udp://tracker.flatuslifir.is:6969/announce
 udp://tracker.fnix.net:6969/announce
 udp://tracker.gmi.gd:6969/announce

@@ -74,7 +74,6 @@ udp://121.14.98.151:9090/announce
 udp://121.199.16.229:6969/announce
 udp://122.116.144.108:6969/announce
 udp://122.179.83.96:31299/announce
-udp://123.245.62.40:6969/announce
 udp://123.245.62.58:6969/announce
 udp://123.245.62.62:6969/announce
 udp://125.227.79.123:6969/announce
@@ -1465,6 +1464,7 @@ udp://t1.chfs.ch:6969/announce
 udp://t1.itrus.su:1212/announce
 udp://t1.leech.ie:1337/announce
 udp://t1.pow7.com:6969/announce
+udp://t1.torrentstream.org:2710/announce
 udp://t2.itrus.su:1212/announce
 udp://t2.leech.ie:1337/announce
 udp://t2.pow7.com:6969/announce
