@@ -6,6 +6,7 @@ http://nyaa.tracker.wf:7777/announce
 http://sukebei.tracker.wf:8888/announce
 http://tracker.mywaifu.best:6969/announce
 http://tracker.privateseedbox.xyz:2710/announce
+http://tracker.xn--djrq4gl4hvoi.top/announce
 https://1.tracker.eu.org/announce
 https://1337.abcvg.info/announce
 https://2.tracker.eu.org/announce
@@ -100,6 +101,7 @@ udp://95.217.80.22:6969/announce
 udp://admin.52ywp.com:6969/announce
 udp://anime-tracker.aruku.kro.kr:8081/announce
 udp://announce.augrains.com:6969/announce
+udp://archive.torrentonline.cc:42069/announce
 udp://atrack.pow7.com:6969/announce
 udp://bittorrent-tracker.e-n-c-r-y-p-t.net:1337/announce
 udp://bt.e-burg.org:2710/announce
@@ -112,7 +114,6 @@ udp://discover.curiousfacts.blog:6969/announce
 udp://evan.im:6969/announce
 udp://exodus.desync.com:6969/announce
 udp://explodie.org:6969/announce
-udp://hidden.torrentonline.cc:42069/announce
 udp://ipv4announce.sktorrent.eu:6969/announce
 udp://kolankoalastree.newtrackon.co.nz:1337/announce
 udp://kubanmedia.org:2710/announce
@@ -131,11 +132,13 @@ udp://opentracker.lain.moscow:6969/announce
 udp://opentracker2.lain.moscow:6969/announce
 udp://opentrackr.org:1337/announce
 udp://peerfect.org:6969/announce
-udp://qg.lorzl.gq:2710/announce
+udp://pow7.com/announce
+udp://pubt.in:2710/announce
 udp://retracker01-msk-virt.corbina.net/announce
 udp://retracker01-msk-virt.corbina.net:80/announce
 udp://sandrotracker.biz:1337/announce
 udp://santost12.xyz:6969/announce
+udp://secure.pow7.com:6969/announce
 udp://seedpeer.net:6969/announce
 udp://stairs.lat:6969/announce
 udp://su-data.com:6969/announce
@@ -165,6 +168,8 @@ udp://tracker.ducks.party:1984/announce
 udp://tracker.edkj.club:6969/announce
 udp://tracker.evergarden.uk:1914/announce
 udp://tracker.fastpeer.top:6969/announce
+udp://tracker.fatkhoala.org:13790/announce
+udp://tracker.filemail.com:6969/announce
 udp://tracker.flatuslifir.is:6969/announce
 udp://tracker.fnix.net:6969/announce
 udp://tracker.gmi.gd:6969/announce
@@ -182,7 +187,6 @@ udp://tracker.opentrackr.com:6969/announce
 udp://tracker.opentrackr.org:1337/announce
 udp://tracker.peerfect.org:6969/announce
 udp://tracker.qu.ax:6969/announce
-udp://tracker.sbsub.com:2710/announce
 udp://tracker.segso.net:6969/announce
 udp://tracker.sigterm.xyz:6969/announce
 udp://tracker.skynetcloud.site:6969/announce
@@ -202,6 +206,7 @@ udp://tracker2.dler.org:80/announce
 udp://tracker3.itzmx.com:6961/announce
 udp://u.wwwww.wtf:1/announce
 udp://udp-tracker.shittyurl.org:6969/announce
+udp://wegkxfcivgx.ydns.eu:80/announce
 udp://whybother.torrentonline.cc:42069/announce
 udp://www.torrent.eu.org:451/announce
 udp://zer0day.ch:1337/announce
