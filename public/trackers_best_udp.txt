@@ -1,20 +1,19 @@
 udp://103.27.158.117:1914/announce
 udp://109.201.134.183:80/announce
 udp://118.196.100.63:6969/announce
-udp://120.78.150.131:6969/announce
 udp://123.245.62.58:6969/announce
 udp://135.125.198.235:1984/announce
 udp://135.125.236.64:6969/announce
 udp://135.126.26.82:6969/announce
 udp://138.186.10.167:1337/announce
 udp://143.20.154.228:42069/announce
+udp://143.20.154.229:42069/announce
 udp://149.106.106.25:443/announce
 udp://151.242.104.187:80/announce
 udp://160.30.240.158:1337/announce
 udp://164.152.110.70:6969/announce
 udp://173.201.36.219:6969/announce
 udp://178.239.19.29:80/announce
-udp://179.118.133.24:6969/announce
 udp://184.174.97.26:6969/announce
 udp://185.121.168.96:1337/announce
 udp://185.216.179.62:25/announce
@@ -26,6 +25,7 @@ udp://193.218.118.90:1337/announce
 udp://193.34.92.5:80/announce
 udp://194.169.160.46:1212/announce
 udp://194.247.183.66:6969/announce
+udp://208.83.20.20:6969/announce
 udp://209.141.59.16:6969/announce
 udp://209.141.59.25:6969/announce
 udp://211.75.205.187:6969/announce
@@ -75,7 +75,6 @@ udp://94.23.207.177:6969/announce
 udp://95.217.80.20:6969/announce
 udp://95.217.80.22:6969/announce
 udp://admin.52ywp.com:6969/announce
-udp://anime-tracker.aruku.kro.kr:8081/announce
 udp://announce.augrains.com:6969/announce
 udp://archive.torrentonline.cc:42069/announce
 udp://bittorrent-tracker.e-n-c-r-y-p-t.net:1337/announce
@@ -87,6 +86,7 @@ udp://craiovatracker.com:80/announce
 udp://dht.bt251.com:6969/announce
 udp://discover.curiousfacts.blog:6969/announce
 udp://evan.im:6969/announce
+udp://exodus.desync.com:6969/announce
 udp://explodie.org:6969/announce
 udp://hidden.torrentonline.cc:42069/announce
 udp://ibksturm.synology.me:6969/announce
@@ -109,12 +109,14 @@ udp://opentracker.lain.moscow:6969/announce
 udp://opentracker2.lain.moscow:6969/announce
 udp://opentrackr.org:1337/announce
 udp://peerfect.org:6969/announce
+udp://pow7.com/announce
 udp://qg.lorzl.gq:2710/announce
 udp://retracker01-msk-virt.corbina.net/announce
 udp://retracker01-msk-virt.corbina.net:80/announce
 udp://rutorrent.frontline-mod.com:6969/announce
 udp://sandrotracker.biz:1337/announce
 udp://santost12.xyz:6969/announce
+udp://secure.pow7.com:6969/announce
 udp://seedpeer.net:6969/announce
 udp://stairs.lat:6969/announce
 udp://su-data.com:6969/announce
@@ -122,8 +124,10 @@ udp://t.overflow.biz:6969/announce
 udp://t.zerg.pw:1337/announce
 udp://t.zerg.pw:6969/announce
 udp://t1.itrus.su:1212/announce
+udp://t1.pow7.com:6969/announce
 udp://t1.torrentstream.org:2710/announce
 udp://t2.itrus.su:1212/announce
+udp://t2.pow7.com:6969/announce
 udp://teamspeak.value-wolf.org:6969/announce
 udp://torrent.tdjs.tech:6969/announce
 udp://torrent.tracker.durukanbal.com:6969/announce
@@ -134,6 +138,7 @@ udp://tracker-udp.gbitt.info:80/announce
 udp://tracker.004430.xyz:1337/announce
 udp://tracker.23794.top:6969/announce
 udp://tracker.auctor.tv:6969/announce
+udp://tracker.btzoo.eu:80/announce
 udp://tracker.bunk.im:6969/announce
 udp://tracker.cn.nyaa.net:6969/announce
 udp://tracker.corpscorp.online:80/announce
@@ -167,6 +172,7 @@ udp://tracker.sigterm.xyz:6969/announce
 udp://tracker.skynetcloud.site:6969/announce
 udp://tracker.t-rb.org:6969/announce
 udp://tracker.theoks.net:6969/announce
+udp://tracker.therarbg.to:6969/announce
 udp://tracker.torrent.eu.org:451/announce
 udp://tracker.torrents.observer:80/announce
 udp://tracker.transfur.org:6969/announce

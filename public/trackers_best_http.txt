@@ -6,3 +6,4 @@ http://nyaa.tracker.wf:7777/announce
 http://sukebei.tracker.wf:8888/announce
 http://tracker.mywaifu.best:6969/announce
 http://tracker.privateseedbox.xyz:2710/announce
+http://tracker.xn--djrq4gl4hvoi.top/announce
