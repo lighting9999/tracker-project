@@ -783,7 +783,7 @@
     "Url": "http://1337.abcvg.info/announce",
     "Status": "ALIVE",
     "Protocol": "http",
-    "PingMs": 183,
+    "PingMs": 279,
     "SupportsIPv4": true
   },
   {
@@ -795,14 +795,14 @@
     "Url": "http://135.125.198.235/announce",
     "Status": "ALIVE",
     "Protocol": "http",
-    "PingMs": 179,
+    "PingMs": 183,
     "SupportsIPv4": true
   },
   {
     "Url": "http://135.125.198.235:2710/announce",
     "Status": "ALIVE",
     "Protocol": "http",
-    "PingMs": 185,
+    "PingMs": 178,
     "SupportsIPv4": true
   },
   {
@@ -1551,6 +1551,11 @@
     "Protocol": "http"
   },
   {
+    "Url": "http://177.68.44.239:6969/announce",
+    "Status": "DEAD",
+    "Protocol": "http"
+  },
+  {
     "Url": "http://178.162.242.56:6969/announce",
     "Status": "DEAD",
     "Protocol": "http"
@@ -1739,7 +1744,7 @@
     "Url": "http://185.126.65.92:6969/announce",
     "Status": "ALIVE",
     "Protocol": "http",
-    "PingMs": 181,
+    "PingMs": 189,
     "SupportsIPv4": true
   },
   {
@@ -3169,10 +3174,8 @@
   },
   {
     "Url": "http://34.66.57.33:443/announce",
-    "Status": "ALIVE",
-    "Protocol": "http",
-    "PingMs": 58,
-    "SupportsIPv4": true
+    "Status": "DEAD",
+    "Protocol": "http"
   },
   {
     "Url": "http://34.66.57.33:6969/announce",
@@ -5161,10 +5164,8 @@
   },
   {
     "Url": "http://bt.poletracker.org:2710/announce",
-    "Status": "ALIVE",
-    "Protocol": "http",
-    "PingMs": 55,
-    "SupportsIPv4": true
+    "Status": "DEAD",
+    "Protocol": "http"
   },
   {
     "Url": "http://bt.publicvm.com:8080/announce",
@@ -5363,10 +5364,8 @@
   },
   {
     "Url": "http://buny.uk:6969/announce",
-    "Status": "ALIVE",
-    "Protocol": "http",
-    "PingMs": 53,
-    "SupportsIPv4": true
+    "Status": "DEAD",
+    "Protocol": "http"
   },
   {
     "Url": "http://bvarf.tracker.sh:2086/announce",
@@ -6265,10 +6264,8 @@
   },
   {
     "Url": "http://moviesb4time.biz/announce.php",
-    "Status": "ALIVE",
-    "Protocol": "http",
-    "PingMs": 63,
-    "SupportsIPv4": true
+    "Status": "DEAD",
+    "Protocol": "http"
   },
   {
     "Url": "http://mpggalaxy.mine.nu:6969/announce",
@@ -6359,7 +6356,7 @@
     "Url": "http://nyaa.tracker.wf:7777/announce",
     "Status": "ALIVE",
     "Protocol": "http",
-    "PingMs": 189,
+    "PingMs": 182,
     "SupportsIPv4": true
   },
   {
@@ -7066,7 +7063,7 @@
     "Url": "http://sukebei.tracker.wf:8888/announce",
     "Status": "ALIVE",
     "Protocol": "http",
-    "PingMs": 196,
+    "PingMs": 194,
     "SupportsIPv4": true
   },
   {
@@ -7311,10 +7308,8 @@
   },
   {
     "Url": "http://torrent.hificode.in:6969/announce",
-    "Status": "ALIVE",
-    "Protocol": "http",
-    "PingMs": 54,
-    "SupportsIPv4": true
+    "Status": "DEAD",
+    "Protocol": "http"
   },
   {
     "Url": "http://torrent.jiwang.cc/announce",
@@ -8133,10 +8128,8 @@
   },
   {
     "Url": "http://tracker.ipv6tracker.org/announce",
-    "Status": "ALIVE",
-    "Protocol": "http",
-    "PingMs": 57,
-    "SupportsIPv4": true
+    "Status": "DEAD",
+    "Protocol": "http"
   },
   {
     "Url": "http://tracker.ipv6tracker.ru/announce",
@@ -8270,10 +8263,8 @@
   },
   {
     "Url": "http://tracker.lintk.me:2710/announce",
-    "Status": "ALIVE",
-    "Protocol": "http",
-    "PingMs": 56,
-    "SupportsIPv4": true
+    "Status": "DEAD",
+    "Protocol": "http"
   },
   {
     "Url": "http://tracker.linvk.com:443/announce",
@@ -8374,7 +8365,7 @@
     "Url": "http://tracker.mywaifu.best:6969/announce",
     "Status": "ALIVE",
     "Protocol": "http",
-    "PingMs": 217,
+    "PingMs": 169,
     "SupportsIPv4": true
   },
   {
@@ -8541,7 +8532,7 @@
     "Url": "http://tracker.privateseedbox.xyz:2710/announce",
     "Status": "ALIVE",
     "Protocol": "http",
-    "PingMs": 183,
+    "PingMs": 180,
     "SupportsIPv4": true
   },
   {
@@ -9246,10 +9237,8 @@
   },
   {
     "Url": "http://tracker7.infohash.org/announce",
-    "Status": "ALIVE",
-    "Protocol": "http",
-    "PingMs": 92,
-    "SupportsIPv4": true
+    "Status": "DEAD",
+    "Protocol": "http"
   },
   {
     "Url": "http://tracker8.infohash.org/announce",
