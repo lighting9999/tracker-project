@@ -48,7 +48,7 @@
     "Url": "udp://103.27.158.117:1914/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 190,
+    "PingMs": 187,
     "SupportsIPv4": true
   },
   {
@@ -160,7 +160,7 @@
     "Url": "udp://109.201.134.183:80/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 178,
+    "PingMs": 174,
     "SupportsIPv4": true
   },
   {
@@ -307,7 +307,7 @@
     "Url": "udp://118.196.100.63:6969/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 508,
+    "PingMs": 525,
     "SupportsIPv4": true
   },
   {
@@ -387,10 +387,8 @@
   },
   {
     "Url": "udp://123.245.62.58:6969/announce",
-    "Status": "ALIVE",
-    "Protocol": "udp",
-    "PingMs": 563,
-    "SupportsIPv4": true
+    "Status": "DEAD",
+    "Protocol": "udp"
   },
   {
     "Url": "udp://123.245.62.62:6969/announce",
@@ -446,7 +444,7 @@
     "Url": "udp://135.125.198.235:1984/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 183,
+    "PingMs": 195,
     "SupportsIPv4": true
   },
   {
@@ -458,14 +456,14 @@
     "Url": "udp://135.125.236.64:6969/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 183,
+    "PingMs": 185,
     "SupportsIPv4": true
   },
   {
     "Url": "udp://135.126.26.82:6969/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 170,
+    "PingMs": 184,
     "SupportsIPv4": true
   },
   {
@@ -482,7 +480,7 @@
     "Url": "udp://138.186.10.167:1337/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 399,
+    "PingMs": 446,
     "SupportsIPv4": true
   },
   {
@@ -574,14 +572,14 @@
     "Url": "udp://143.20.154.228:42069/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 178,
+    "PingMs": 177,
     "SupportsIPv4": true
   },
   {
     "Url": "udp://143.20.154.229:42069/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 9411,
+    "PingMs": 383,
     "SupportsIPv4": true
   },
   {
@@ -690,7 +688,7 @@
     "Url": "udp://151.242.104.187:80/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 184,
+    "PingMs": 185,
     "SupportsIPv4": true
   },
   {
@@ -835,10 +833,8 @@
   },
   {
     "Url": "udp://159.146.99.45:6969/announce",
-    "Status": "ALIVE",
-    "Protocol": "udp",
-    "PingMs": 249,
-    "SupportsIPv4": true
+    "Status": "DEAD",
+    "Protocol": "udp"
   },
   {
     "Url": "udp://159.195.43.181:6969/announce",
@@ -869,7 +865,7 @@
     "Url": "udp://160.30.240.158:1337/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 383,
+    "PingMs": 400,
     "SupportsIPv4": true
   },
   {
@@ -896,7 +892,7 @@
     "Url": "udp://164.152.110.70:6969/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 37,
+    "PingMs": 46,
     "SupportsIPv4": true
   },
   {
@@ -933,7 +929,7 @@
     "Url": "udp://173.201.36.219:6969/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 51,
+    "PingMs": 70,
     "SupportsIPv4": true
   },
   {
@@ -1323,10 +1319,8 @@
   },
   {
     "Url": "udp://178.239.19.29:80/announce",
-    "Status": "ALIVE",
-    "Protocol": "udp",
-    "PingMs": 182,
-    "SupportsIPv4": true
+    "Status": "DEAD",
+    "Protocol": "udp"
   },
   {
     "Url": "udp://178.33.73.26:2710/announce",
@@ -1457,7 +1451,7 @@
     "Url": "udp://184.174.97.26:6969/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 15,
+    "PingMs": 9,
     "SupportsIPv4": true
   },
   {
@@ -1484,7 +1478,7 @@
     "Url": "udp://185.121.168.96:1337/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 355,
+    "PingMs": 372,
     "SupportsIPv4": true
   },
   {
@@ -1541,7 +1535,7 @@
     "Url": "udp://185.216.179.62:25/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 182,
+    "PingMs": 181,
     "SupportsIPv4": true
   },
   {
@@ -1598,7 +1592,7 @@
     "Url": "udp://185.87.45.163:6969/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 181,
+    "PingMs": 184,
     "SupportsIPv4": true
   },
   {
@@ -2117,7 +2111,7 @@
     "Url": "udp://192.99.100.68:6969/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 27,
+    "PingMs": 29,
     "SupportsIPv4": true
   },
   {
@@ -2139,7 +2133,7 @@
     "Url": "udp://193.148.251.93:6969/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 75,
+    "PingMs": 90,
     "SupportsIPv4": true
   },
   {
@@ -2210,7 +2204,7 @@
     "Url": "udp://194.169.160.46:1212/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 259,
+    "PingMs": 240,
     "SupportsIPv4": true
   },
   {
@@ -2227,7 +2221,7 @@
     "Url": "udp://194.247.183.66:6969/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 234,
+    "PingMs": 224,
     "SupportsIPv4": true
   },
   {
@@ -2489,7 +2483,7 @@
     "Url": "udp://208.83.20.20:6969/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 146,
+    "PingMs": 140,
     "SupportsIPv4": true
   },
   {
@@ -2501,14 +2495,14 @@
     "Url": "udp://209.141.59.16:6969/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 131,
+    "PingMs": 135,
     "SupportsIPv4": true
   },
   {
     "Url": "udp://209.141.59.25:6969/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 127,
+    "PingMs": 133,
     "SupportsIPv4": true
   },
   {
@@ -2555,28 +2549,28 @@
     "Url": "udp://211.75.205.187:6969/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 378,
+    "PingMs": 407,
     "SupportsIPv4": true
   },
   {
     "Url": "udp://211.75.205.187:80/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 377,
+    "PingMs": 402,
     "SupportsIPv4": true
   },
   {
     "Url": "udp://211.75.205.188:6969/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 377,
+    "PingMs": 408,
     "SupportsIPv4": true
   },
   {
     "Url": "udp://211.75.205.188:80/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 392,
+    "PingMs": 409,
     "SupportsIPv4": true
   },
   {
@@ -2658,14 +2652,14 @@
     "Url": "udp://211.75.210.221:6969/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 376,
+    "PingMs": 404,
     "SupportsIPv4": true
   },
   {
     "Url": "udp://211.75.210.221:80/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 384,
+    "PingMs": 405,
     "SupportsIPv4": true
   },
   {
@@ -2867,14 +2861,14 @@
     "Url": "udp://217.60.21.180:6969/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 186,
+    "PingMs": 165,
     "SupportsIPv4": true
   },
   {
     "Url": "udp://217.60.21.96:6969/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 359,
+    "PingMs": 166,
     "SupportsIPv4": true
   },
   {
@@ -2991,7 +2985,7 @@
     "Url": "udp://221.153.216.56:8081/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 382,
+    "PingMs": 427,
     "SupportsIPv4": true
   },
   {
@@ -3108,7 +3102,7 @@
     "Url": "udp://23.157.120.14:6969/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 150,
+    "PingMs": 135,
     "SupportsIPv4": true
   },
   {
@@ -3130,21 +3124,21 @@
     "Url": "udp://23.81.36.29:6969/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 151,
+    "PingMs": 182,
     "SupportsIPv4": true
   },
   {
     "Url": "udp://23.81.36.49:6969/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 152,
+    "PingMs": 176,
     "SupportsIPv4": true
   },
   {
     "Url": "udp://23.94.174.203:1337/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 125,
+    "PingMs": 129,
     "SupportsIPv4": true
   },
   {
@@ -3256,7 +3250,7 @@
     "Url": "udp://31.38.161.123:6969/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 215,
+    "PingMs": 221,
     "SupportsIPv4": true
   },
   {
@@ -3268,21 +3262,21 @@
     "Url": "udp://31.59.141.120:6969/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 281,
+    "PingMs": 249,
     "SupportsIPv4": true
   },
   {
     "Url": "udp://34.66.57.33:1337/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 51,
+    "PingMs": 55,
     "SupportsIPv4": true
   },
   {
     "Url": "udp://34.66.57.33:80/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 53,
+    "PingMs": 82,
     "SupportsIPv4": true
   },
   {
@@ -3409,7 +3403,7 @@
     "Url": "udp://38.180.157.12:2715/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 178,
+    "PingMs": 175,
     "SupportsIPv4": true
   },
   {
@@ -3436,14 +3430,14 @@
     "Url": "udp://43.154.112.29:17272/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 403,
+    "PingMs": 417,
     "SupportsIPv4": true
   },
   {
     "Url": "udp://43.250.54.126:6969/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 175,
+    "PingMs": 165,
     "SupportsIPv4": true
   },
   {
@@ -3480,14 +3474,14 @@
     "Url": "udp://45.134.88.121:6969/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 151,
+    "PingMs": 152,
     "SupportsIPv4": true
   },
   {
     "Url": "udp://45.137.199.107:6969/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 180,
+    "PingMs": 167,
     "SupportsIPv4": true
   },
   {
@@ -3592,8 +3586,10 @@
   },
   {
     "Url": "udp://46.188.15.49:6969/announce",
-    "Status": "DEAD",
-    "Protocol": "udp"
+    "Status": "ALIVE",
+    "Protocol": "udp",
+    "PingMs": 244,
+    "SupportsIPv4": true
   },
   {
     "Url": "udp://46.231.241.43:6969/announce",
@@ -3634,7 +3630,7 @@
     "Url": "udp://47.76.201.250:6969/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 409,
+    "PingMs": 395,
     "SupportsIPv4": true
   },
   {
@@ -3706,7 +3702,7 @@
     "Url": "udp://5.255.124.190:6969/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 184,
+    "PingMs": 172,
     "SupportsIPv4": true
   },
   {
@@ -3763,7 +3759,7 @@
     "Url": "udp://51.15.41.46:6969/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 165,
+    "PingMs": 167,
     "SupportsIPv4": true
   },
   {
@@ -3800,7 +3796,7 @@
     "Url": "udp://51.222.82.36:6969/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 29,
+    "PingMs": 32,
     "SupportsIPv4": true
   },
   {
@@ -3837,7 +3833,7 @@
     "Url": "udp://51.81.222.188:6969/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 161,
+    "PingMs": 160,
     "SupportsIPv4": true
   },
   {
@@ -3859,7 +3855,7 @@
     "Url": "udp://52.58.128.163:6969/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 183,
+    "PingMs": 185,
     "SupportsIPv4": true
   },
   {
@@ -3904,8 +3900,10 @@
   },
   {
     "Url": "udp://60.172.236.18:6969/announce",
-    "Status": "DEAD",
-    "Protocol": "udp"
+    "Status": "ALIVE",
+    "Protocol": "udp",
+    "PingMs": 518,
+    "SupportsIPv4": true
   },
   {
     "Url": "udp://60.249.37.20:6969/announce",
@@ -4021,14 +4019,14 @@
     "Url": "udp://65.109.28.17:6969/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 234,
+    "PingMs": 226,
     "SupportsIPv4": true
   },
   {
     "Url": "udp://65.109.28.33:6969/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 226,
+    "PingMs": 235,
     "SupportsIPv4": true
   },
   {
@@ -4075,7 +4073,7 @@
     "Url": "udp://74.119.149.136:6969/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 3,
+    "PingMs": 4,
     "SupportsIPv4": true
   },
   {
@@ -4277,7 +4275,7 @@
     "Url": "udp://82.192.67.238:6969/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 163,
+    "PingMs": 166,
     "SupportsIPv4": true
   },
   {
@@ -4294,7 +4292,7 @@
     "Url": "udp://83.102.180.21:80/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 261,
+    "PingMs": 251,
     "SupportsIPv4": true
   },
   {
@@ -4636,14 +4634,14 @@
     "Url": "udp://85.159.231.214:1212/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 244,
+    "PingMs": 258,
     "SupportsIPv4": true
   },
   {
     "Url": "udp://85.17.12.232:6969/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 164,
+    "PingMs": 168,
     "SupportsIPv4": true
   },
   {
@@ -4655,7 +4653,7 @@
     "Url": "udp://85.17.55.112:6969/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 165,
+    "PingMs": 179,
     "SupportsIPv4": true
   },
   {
@@ -4737,14 +4735,14 @@
     "Url": "udp://89.149.242.167:6969/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 175,
+    "PingMs": 166,
     "SupportsIPv4": true
   },
   {
     "Url": "udp://89.234.156.205:451/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 188,
+    "PingMs": 192,
     "SupportsIPv4": true
   },
   {
@@ -4986,7 +4984,7 @@
     "Url": "udp://91.216.110.53:451/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 202,
+    "PingMs": 203,
     "SupportsIPv4": true
   },
   {
@@ -5028,14 +5026,14 @@
     "Url": "udp://93.158.213.92:1337/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 176,
+    "PingMs": 178,
     "SupportsIPv4": true
   },
   {
     "Url": "udp://93.158.213.92:6969/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 177,
+    "PingMs": 167,
     "SupportsIPv4": true
   },
   {
@@ -5087,7 +5085,7 @@
     "Url": "udp://94.23.207.177:6969/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 169,
+    "PingMs": 175,
     "SupportsIPv4": true
   },
   {
@@ -5141,7 +5139,7 @@
     "Url": "udp://95.217.80.22:6969/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 231,
+    "PingMs": 239,
     "SupportsIPv4": true
   },
   {
@@ -5273,7 +5271,7 @@
     "Url": "udp://admin.52ywp.com:6969/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 542,
+    "PingMs": 528,
     "SupportsIPv4": true
   },
   {
@@ -5308,8 +5306,10 @@
   },
   {
     "Url": "udp://anime-tracker.aruku.kro.kr:8081/announce",
-    "Status": "DEAD",
-    "Protocol": "udp"
+    "Status": "ALIVE",
+    "Protocol": "udp",
+    "PingMs": 407,
+    "SupportsIPv4": true
   },
   {
     "Url": "udp://anisaishuu.de:2710/announce",
@@ -5325,7 +5325,7 @@
     "Url": "udp://announce.augrains.com:6969/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 125,
+    "PingMs": 133,
     "SupportsIPv4": true
   },
   {
@@ -5367,7 +5367,7 @@
     "Url": "udp://archive.torrentonline.cc:42069/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 9997,
+    "PingMs": 200,
     "SupportsIPv4": true
   },
   {
@@ -5387,10 +5387,8 @@
   },
   {
     "Url": "udp://atrack.pow7.com:6969/announce",
-    "Status": "ALIVE",
-    "Protocol": "udp",
-    "PingMs": 148,
-    "SupportsIPv4": true
+    "Status": "DEAD",
+    "Protocol": "udp"
   },
   {
     "Url": "udp://auratorrent.pl:8089/announce",
@@ -5471,7 +5469,7 @@
     "Url": "udp://bittorrent-tracker.e-n-c-r-y-p-t.net:1337/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 238,
+    "PingMs": 240,
     "SupportsIPv4": true
   },
   {
@@ -5553,7 +5551,7 @@
     "Url": "udp://bt.e-burg.org:2710/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 62,
+    "PingMs": 54,
     "SupportsIPv4": true
   },
   {
@@ -5680,7 +5678,7 @@
     "Url": "udp://bulkpeers.com:2710/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 60,
+    "PingMs": 56,
     "SupportsIPv4": true
   },
   {
@@ -5762,7 +5760,7 @@
     "Url": "udp://chihaya.toss.li:9696/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 60,
+    "PingMs": 55,
     "SupportsIPv4": true
   },
   {
@@ -5799,7 +5797,7 @@
     "Url": "udp://coeus.torrentonline.cc:42069/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 179,
+    "PingMs": 184,
     "SupportsIPv4": true
   },
   {
@@ -5841,7 +5839,7 @@
     "Url": "udp://craiovatracker.com:80/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 52,
+    "PingMs": 54,
     "SupportsIPv4": true
   },
   {
@@ -5933,7 +5931,7 @@
     "Url": "udp://dht.bt251.com:6969/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 184,
+    "PingMs": 164,
     "SupportsIPv4": true
   },
   {
@@ -5945,7 +5943,7 @@
     "Url": "udp://discover.curiousfacts.blog:6969/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 64,
+    "PingMs": 77,
     "SupportsIPv4": true
   },
   {
@@ -6052,13 +6050,15 @@
     "Url": "udp://evan.im:6969/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 4,
+    "PingMs": 2,
     "SupportsIPv4": true
   },
   {
     "Url": "udp://exodus.desync.com:6969/announce",
-    "Status": "DEAD",
-    "Protocol": "udp"
+    "Status": "ALIVE",
+    "Protocol": "udp",
+    "PingMs": 137,
+    "SupportsIPv4": true
   },
   {
     "Url": "udp://exodus.desync.com:80/announce",
@@ -6069,7 +6069,7 @@
     "Url": "udp://explodie.org:6969/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 208,
+    "PingMs": 141,
     "SupportsIPv4": true
   },
   {
@@ -6189,8 +6189,10 @@
   },
   {
     "Url": "udp://hidden.torrentonline.cc:42069/announce",
-    "Status": "DEAD",
-    "Protocol": "udp"
+    "Status": "ALIVE",
+    "Protocol": "udp",
+    "PingMs": 4341,
+    "SupportsIPv4": true
   },
   {
     "Url": "udp://hificode.in:6969/announce",
@@ -6241,7 +6243,7 @@
     "Url": "udp://ibksturm.synology.me:6969/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 238,
+    "PingMs": 3107,
     "SupportsIPv4": true
   },
   {
@@ -6323,7 +6325,7 @@
     "Url": "udp://ipv4announce.sktorrent.eu:6969/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 180,
+    "PingMs": 173,
     "SupportsIPv4": true
   },
   {
@@ -6460,7 +6462,7 @@
     "Url": "udp://kolankoalastree.newtrackon.co.nz:1337/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 501,
+    "PingMs": 410,
     "SupportsIPv4": true
   },
   {
@@ -6482,7 +6484,7 @@
     "Url": "udp://kubanmedia.org:2710/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 51,
+    "PingMs": 65,
     "SupportsIPv4": true
   },
   {
@@ -6514,21 +6516,19 @@
     "Url": "udp://leet-tracker.moe:1337/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 50,
+    "PingMs": 54,
     "SupportsIPv4": true
   },
   {
     "Url": "udp://leet-tracker.moe:23861/announce",
-    "Status": "ALIVE",
-    "Protocol": "udp",
-    "PingMs": 50,
-    "SupportsIPv4": true
+    "Status": "DEAD",
+    "Protocol": "udp"
   },
   {
     "Url": "udp://leet-tracker.moe:38151/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 51,
+    "PingMs": 61,
     "SupportsIPv4": true
   },
   {
@@ -6625,7 +6625,7 @@
     "Url": "udp://mail.segso.net:6969/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 239,
+    "PingMs": 230,
     "SupportsIPv4": true
   },
   {
@@ -6642,7 +6642,7 @@
     "Url": "udp://martin-gebhardt.eu:25/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 183,
+    "PingMs": 182,
     "SupportsIPv4": true
   },
   {
@@ -6734,7 +6734,7 @@
     "Url": "udp://node01.edge-team.cc:42069/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 175,
+    "PingMs": 170,
     "SupportsIPv4": true
   },
   {
@@ -6796,7 +6796,7 @@
     "Url": "udp://ns575949.ip-51-222-82.net:6969/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 30,
+    "PingMs": 33,
     "SupportsIPv4": true
   },
   {
@@ -6808,7 +6808,7 @@
     "Url": "udp://obey.torrentonline.cc:42069/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 178,
+    "PingMs": 176,
     "SupportsIPv4": true
   },
   {
@@ -6855,7 +6855,7 @@
     "Url": "udp://open.demonii.com:1337/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 364,
+    "PingMs": 372,
     "SupportsIPv4": true
   },
   {
@@ -6897,7 +6897,7 @@
     "Url": "udp://open.ftorrent.com:443/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 98,
+    "PingMs": 99,
     "SupportsIPv4": true
   },
   {
@@ -6929,14 +6929,14 @@
     "Url": "udp://open.stealth.si:80/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 184,
+    "PingMs": 185,
     "SupportsIPv4": true
   },
   {
     "Url": "udp://open.tracker.cl:1337/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 418,
+    "PingMs": 355,
     "SupportsIPv4": true
   },
   {
@@ -6986,8 +6986,10 @@
   },
   {
     "Url": "udp://opentracker.lain.moscow:6969/announce",
-    "Status": "DEAD",
-    "Protocol": "udp"
+    "Status": "ALIVE",
+    "Protocol": "udp",
+    "PingMs": 249,
+    "SupportsIPv4": true
   },
   {
     "Url": "udp://opentracker.xyz:443/announce",
@@ -6996,14 +6998,16 @@
   },
   {
     "Url": "udp://opentracker2.lain.moscow:6969/announce",
-    "Status": "DEAD",
-    "Protocol": "udp"
+    "Status": "ALIVE",
+    "Protocol": "udp",
+    "PingMs": 243,
+    "SupportsIPv4": true
   },
   {
     "Url": "udp://opentrackr.org:1337/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 165,
+    "PingMs": 166,
     "SupportsIPv4": true
   },
   {
@@ -7065,7 +7069,7 @@
     "Url": "udp://peerfect.org:6969/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 232,
+    "PingMs": 231,
     "SupportsIPv4": true
   },
   {
@@ -7102,7 +7106,7 @@
     "Url": "udp://pow7.com/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 141,
+    "PingMs": 153,
     "SupportsIPv4": true
   },
   {
@@ -7162,10 +7166,8 @@
   },
   {
     "Url": "udp://pubt.in:2710/announce",
-    "Status": "ALIVE",
-    "Protocol": "udp",
-    "PingMs": 62,
-    "SupportsIPv4": true
+    "Status": "DEAD",
+    "Protocol": "udp"
   },
   {
     "Url": "udp://pubt.net:2710/announce",
@@ -7179,10 +7181,8 @@
   },
   {
     "Url": "udp://qg.lorzl.gq:2710/announce",
-    "Status": "ALIVE",
-    "Protocol": "udp",
-    "PingMs": 50,
-    "SupportsIPv4": true
+    "Status": "DEAD",
+    "Protocol": "udp"
   },
   {
     "Url": "udp://qtstm32fan.ru:6969/announce",
@@ -7293,14 +7293,14 @@
     "Url": "udp://retracker01-msk-virt.corbina.net/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 247,
+    "PingMs": 256,
     "SupportsIPv4": true
   },
   {
     "Url": "udp://retracker01-msk-virt.corbina.net:80/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 246,
+    "PingMs": 264,
     "SupportsIPv4": true
   },
   {
@@ -7332,7 +7332,7 @@
     "Url": "udp://rutorrent.frontline-mod.com:6969/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 173,
+    "PingMs": 164,
     "SupportsIPv4": true
   },
   {
@@ -7354,7 +7354,7 @@
     "Url": "udp://sandrotracker.biz:1337/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 51,
+    "PingMs": 50,
     "SupportsIPv4": true
   },
   {
@@ -7366,7 +7366,7 @@
     "Url": "udp://santost12.xyz:6969/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 180,
+    "PingMs": 185,
     "SupportsIPv4": true
   },
   {
@@ -7378,14 +7378,14 @@
     "Url": "udp://secure.pow7.com:6969/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 147,
+    "PingMs": 154,
     "SupportsIPv4": true
   },
   {
     "Url": "udp://seedpeer.net:6969/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 4,
+    "PingMs": 8,
     "SupportsIPv4": true
   },
   {
@@ -7467,7 +7467,7 @@
     "Url": "udp://stairs.lat:6969/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 161,
+    "PingMs": 175,
     "SupportsIPv4": true
   },
   {
@@ -7494,7 +7494,7 @@
     "Url": "udp://su-data.com:6969/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 274,
+    "PingMs": 179,
     "SupportsIPv4": true
   },
   {
@@ -7526,7 +7526,7 @@
     "Url": "udp://t.overflow.biz:6969/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 233,
+    "PingMs": 231,
     "SupportsIPv4": true
   },
   {
@@ -7548,14 +7548,14 @@
     "Url": "udp://t.zerg.pw:1337/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 173,
+    "PingMs": 169,
     "SupportsIPv4": true
   },
   {
     "Url": "udp://t.zerg.pw:6969/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 177,
+    "PingMs": 164,
     "SupportsIPv4": true
   },
   {
@@ -7567,7 +7567,7 @@
     "Url": "udp://t1.itrus.su:1212/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 256,
+    "PingMs": 241,
     "SupportsIPv4": true
   },
   {
@@ -7579,7 +7579,7 @@
     "Url": "udp://t1.pow7.com:6969/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 146,
+    "PingMs": 143,
     "SupportsIPv4": true
   },
   {
@@ -7591,7 +7591,7 @@
     "Url": "udp://t2.itrus.su:1212/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 241,
+    "PingMs": 258,
     "SupportsIPv4": true
   },
   {
@@ -7603,7 +7603,7 @@
     "Url": "udp://t2.pow7.com:6969/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 143,
+    "PingMs": 157,
     "SupportsIPv4": true
   },
   {
@@ -7635,7 +7635,7 @@
     "Url": "udp://teamspeak.value-wolf.org:6969/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 182,
+    "PingMs": 166,
     "SupportsIPv4": true
   },
   {
@@ -7747,14 +7747,14 @@
     "Url": "udp://torrent.tdjs.tech:6969/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 173,
+    "PingMs": 163,
     "SupportsIPv4": true
   },
   {
     "Url": "udp://torrent.tracker.durukanbal.com:6969/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 165,
+    "PingMs": 161,
     "SupportsIPv4": true
   },
   {
@@ -7776,7 +7776,7 @@
     "Url": "udp://torrentclub.space:6969/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 174,
+    "PingMs": 162,
     "SupportsIPv4": true
   },
   {
@@ -7873,14 +7873,14 @@
     "Url": "udp://tr3.ysagin.top:2715/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 188,
+    "PingMs": 179,
     "SupportsIPv4": true
   },
   {
     "Url": "udp://tr4ck3r.duckdns.org:6969/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 29,
+    "PingMs": 31,
     "SupportsIPv4": true
   },
   {
@@ -7912,7 +7912,7 @@
     "Url": "udp://tracker-udp.gbitt.info:80/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 188,
+    "PingMs": 178,
     "SupportsIPv4": true
   },
   {
@@ -7929,7 +7929,7 @@
     "Url": "udp://tracker.004430.xyz:1337/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 125,
+    "PingMs": 128,
     "SupportsIPv4": true
   },
   {
@@ -7966,7 +7966,7 @@
     "Url": "udp://tracker.23794.top:6969/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 594,
+    "PingMs": 584,
     "SupportsIPv4": true
   },
   {
@@ -8043,7 +8043,7 @@
     "Url": "udp://tracker.auctor.tv:6969/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 183,
+    "PingMs": 167,
     "SupportsIPv4": true
   },
   {
@@ -8090,7 +8090,7 @@
     "Url": "udp://tracker.bittor.pw:1337/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 51,
+    "PingMs": 63,
     "SupportsIPv4": true
   },
   {
@@ -8130,16 +8130,14 @@
   },
   {
     "Url": "udp://tracker.btzoo.eu:80/announce",
-    "Status": "ALIVE",
-    "Protocol": "udp",
-    "PingMs": 61,
-    "SupportsIPv4": true
+    "Status": "DEAD",
+    "Protocol": "udp"
   },
   {
     "Url": "udp://tracker.bunk.im:6969/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 184,
+    "PingMs": 197,
     "SupportsIPv4": true
   },
   {
@@ -8171,7 +8169,7 @@
     "Url": "udp://tracker.cn.nyaa.net:6969/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 393,
+    "PingMs": 402,
     "SupportsIPv4": true
   },
   {
@@ -8268,7 +8266,7 @@
     "Url": "udp://tracker.dhitechnical.com:6969/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 46,
+    "PingMs": 59,
     "SupportsIPv4": true
   },
   {
@@ -8280,14 +8278,14 @@
     "Url": "udp://tracker.dler.com:6969/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 387,
+    "PingMs": 392,
     "SupportsIPv4": true
   },
   {
     "Url": "udp://tracker.dler.org:6969/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 376,
+    "PingMs": 388,
     "SupportsIPv4": true
   },
   {
@@ -8314,7 +8312,7 @@
     "Url": "udp://tracker.ducks.party:1984/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 182,
+    "PingMs": 201,
     "SupportsIPv4": true
   },
   {
@@ -8361,7 +8359,7 @@
     "Url": "udp://tracker.edkj.club:6969/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 173,
+    "PingMs": 169,
     "SupportsIPv4": true
   },
   {
@@ -8388,7 +8386,7 @@
     "Url": "udp://tracker.evergarden.uk:1914/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 167,
+    "PingMs": 198,
     "SupportsIPv4": true
   },
   {
@@ -8410,7 +8408,7 @@
     "Url": "udp://tracker.fastpeer.top:6969/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 199,
+    "PingMs": 212,
     "SupportsIPv4": true
   },
   {
@@ -8427,7 +8425,7 @@
     "Url": "udp://tracker.filemail.com:6969/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 182,
+    "PingMs": 198,
     "SupportsIPv4": true
   },
   {
@@ -8459,14 +8457,14 @@
     "Url": "udp://tracker.flatuslifir.is:6969/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 154,
+    "PingMs": 155,
     "SupportsIPv4": true
   },
   {
     "Url": "udp://tracker.fnix.net:6969/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 259,
+    "PingMs": 168,
     "SupportsIPv4": true
   },
   {
@@ -8508,7 +8506,7 @@
     "Url": "udp://tracker.gmi.gd:6969/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 124,
+    "PingMs": 127,
     "SupportsIPv4": true
   },
   {
@@ -8585,7 +8583,7 @@
     "Url": "udp://tracker.ilibr.org:6969/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 241,
+    "PingMs": 232,
     "SupportsIPv4": true
   },
   {
@@ -8599,7 +8597,7 @@
     "Url": "udp://tracker.internetwarriors.net:1337/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 355,
+    "PingMs": 406,
     "SupportsIPv4": true
   },
   {
@@ -8616,7 +8614,7 @@
     "Url": "udp://tracker.ixuexi.click:6969/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 162,
+    "PingMs": 164,
     "SupportsIPv4": true
   },
   {
@@ -8863,7 +8861,7 @@
     "Url": "udp://tracker.novaopcj.eu.org:6969/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 173,
+    "PingMs": 163,
     "SupportsIPv4": true
   },
   {
@@ -8875,7 +8873,7 @@
     "Url": "udp://tracker.nyaa.net:6969/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 338,
+    "PingMs": 258,
     "SupportsIPv4": true
   },
   {
@@ -8887,7 +8885,7 @@
     "Url": "udp://tracker.nyaa.vc:6969/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 177,
+    "PingMs": 179,
     "SupportsIPv4": true
   },
   {
@@ -8904,7 +8902,7 @@
     "Url": "udp://tracker.okade.pro:1337/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 234,
+    "PingMs": 238,
     "SupportsIPv4": true
   },
   {
@@ -8956,7 +8954,7 @@
     "Url": "udp://tracker.openface.co:6969/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 216,
+    "PingMs": 215,
     "SupportsIPv4": true
   },
   {
@@ -8968,21 +8966,21 @@
     "Url": "udp://tracker.opentrackr.com:1337/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 232,
+    "PingMs": 226,
     "SupportsIPv4": true
   },
   {
     "Url": "udp://tracker.opentrackr.com:6969/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 230,
+    "PingMs": 227,
     "SupportsIPv4": true
   },
   {
     "Url": "udp://tracker.opentrackr.org:1337/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 178,
+    "PingMs": 171,
     "SupportsIPv4": true
   },
   {
@@ -8999,7 +8997,7 @@
     "Url": "udp://tracker.peerfect.org:6969/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 226,
+    "PingMs": 224,
     "SupportsIPv4": true
   },
   {
@@ -9091,7 +9089,7 @@
     "Url": "udp://tracker.qu.ax:6969/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 176,
+    "PingMs": 167,
     "SupportsIPv4": true
   },
   {
@@ -9116,8 +9114,10 @@
   },
   {
     "Url": "udp://tracker.sbsub.com:2710/announce",
-    "Status": "DEAD",
-    "Protocol": "udp"
+    "Status": "ALIVE",
+    "Protocol": "udp",
+    "PingMs": 55,
+    "SupportsIPv4": true
   },
   {
     "Url": "udp://tracker.seedceo.com:2710/announce",
@@ -9133,7 +9133,7 @@
     "Url": "udp://tracker.segso.net:6969/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 230,
+    "PingMs": 228,
     "SupportsIPv4": true
   },
   {
@@ -9160,7 +9160,7 @@
     "Url": "udp://tracker.sigterm.xyz:6969/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 181,
+    "PingMs": 183,
     "SupportsIPv4": true
   },
   {
@@ -9187,7 +9187,7 @@
     "Url": "udp://tracker.skynetcloud.site:6969/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 182,
+    "PingMs": 185,
     "SupportsIPv4": true
   },
   {
@@ -9202,8 +9202,10 @@
   },
   {
     "Url": "udp://tracker.startwork.cv:1337/announce",
-    "Status": "DEAD",
-    "Protocol": "udp"
+    "Status": "ALIVE",
+    "Protocol": "udp",
+    "PingMs": 57,
+    "SupportsIPv4": true
   },
   {
     "Url": "udp://tracker.supertracker.net:1337/announce",
@@ -9229,7 +9231,7 @@
     "Url": "udp://tracker.t-rb.org:6969/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 165,
+    "PingMs": 168,
     "SupportsIPv4": true
   },
   {
@@ -9256,7 +9258,7 @@
     "Url": "udp://tracker.theoks.net:6969/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 127,
+    "PingMs": 132,
     "SupportsIPv4": true
   },
   {
@@ -9276,8 +9278,10 @@
   },
   {
     "Url": "udp://tracker.therarbg.to:6969/announce",
-    "Status": "DEAD",
-    "Protocol": "udp"
+    "Status": "ALIVE",
+    "Protocol": "udp",
+    "PingMs": 140,
+    "SupportsIPv4": true
   },
   {
     "Url": "udp://tracker.tiny-vps.com:6969/announce",
@@ -9303,7 +9307,7 @@
     "Url": "udp://tracker.torrent.eu.org:451/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 201,
+    "PingMs": 205,
     "SupportsIPv4": true
   },
   {
@@ -9333,10 +9337,8 @@
   },
   {
     "Url": "udp://tracker.torrents.observer:80/announce",
-    "Status": "ALIVE",
-    "Protocol": "udp",
-    "PingMs": 168,
-    "SupportsIPv4": true
+    "Status": "DEAD",
+    "Protocol": "udp"
   },
   {
     "Url": "udp://tracker.torrenty.org:6969/announce",
@@ -9375,10 +9377,8 @@
   },
   {
     "Url": "udp://tracker.transfur.org:6969/announce",
-    "Status": "ALIVE",
-    "Protocol": "udp",
-    "PingMs": 238,
-    "SupportsIPv4": true
+    "Status": "DEAD",
+    "Protocol": "udp"
   },
   {
     "Url": "udp://tracker.tricitytorrents.com:2710/announce",
@@ -9399,7 +9399,7 @@
     "Url": "udp://tracker.tryhackx.org:6969/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 183,
+    "PingMs": 186,
     "SupportsIPv4": true
   },
   {
@@ -9476,14 +9476,14 @@
     "Url": "udp://tracker.wildkat.net:6969/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 42,
+    "PingMs": 43,
     "SupportsIPv4": true
   },
   {
     "Url": "udp://tracker.willy.pro:6969/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 452,
+    "PingMs": 459,
     "SupportsIPv4": true
   },
   {
@@ -9495,7 +9495,7 @@
     "Url": "udp://tracker.x4w.co:6969/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 166,
+    "PingMs": 162,
     "SupportsIPv4": true
   },
   {
@@ -9657,21 +9657,21 @@
     "Url": "udp://tracker2.dler.com/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 377,
+    "PingMs": 378,
     "SupportsIPv4": true
   },
   {
     "Url": "udp://tracker2.dler.com:80/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 377,
+    "PingMs": 385,
     "SupportsIPv4": true
   },
   {
     "Url": "udp://tracker2.dler.org:80/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 377,
+    "PingMs": 380,
     "SupportsIPv4": true
   },
   {
@@ -9698,7 +9698,7 @@
     "Url": "udp://tracker3.itzmx.com:6961/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 394,
+    "PingMs": 421,
     "SupportsIPv4": true
   },
   {
@@ -9870,7 +9870,7 @@
     "Url": "udp://u.wwwww.wtf:1/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 163,
+    "PingMs": 166,
     "SupportsIPv4": true
   },
   {
@@ -9897,7 +9897,7 @@
     "Url": "udp://udp-tracker.shittyurl.org:6969/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 163,
+    "PingMs": 165,
     "SupportsIPv4": true
   },
   {
@@ -10059,7 +10059,7 @@
     "Url": "udp://whybother.torrentonline.cc:42069/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 189,
+    "PingMs": 176,
     "SupportsIPv4": true
   },
   {
@@ -10126,7 +10126,7 @@
     "Url": "udp://www.torrent.eu.org:451/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 202,
+    "PingMs": 201,
     "SupportsIPv4": true
   },
   {
@@ -10253,7 +10253,7 @@
     "Url": "udp://zer0day.ch:1337/announce",
     "Status": "ALIVE",
     "Protocol": "udp",
-    "PingMs": 166,
+    "PingMs": 179,
     "SupportsIPv4": true
   },
   {
