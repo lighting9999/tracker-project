@@ -25,6 +25,11 @@
     "Protocol": "i2p"
   },
   {
+    "Url": "http://teju4nkpyit6uwwgcrvnl44zsx7jbcbkl6bj3zua2h6lu76doayq.b32.i2p/announce",
+    "Status": "DEAD",
+    "Protocol": "i2p"
+  },
+  {
     "Url": "http://tracker.nyaa2p.i2p/announce",
     "Status": "DEAD",
     "Protocol": "i2p"
@@ -41,6 +46,11 @@
   },
   {
     "Url": "udp://freetracker.i2p:1337/announce",
+    "Status": "DEAD",
+    "Protocol": "i2p"
+  },
+  {
+    "Url": "udp://teju4nkpyit6uwwgcrvnl44zsx7jbcbkl6bj3zua2h6lu76doayq.b32.i2p:6969/announce",
     "Status": "DEAD",
     "Protocol": "i2p"
   }

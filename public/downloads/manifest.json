@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-25T04:25:23.111Z",
-  "total": 4414,
+  "generatedAt": "2026-12-25T21:13:45.674Z",
+  "total": 4417,
   "protocols": [
     {
       "name": "http",
@@ -12,11 +12,11 @@
     },
     {
       "name": "i2p",
-      "count": 9
+      "count": 11
     },
     {
       "name": "udp",
-      "count": 1983
+      "count": 1984
     },
     {
       "name": "ws",
