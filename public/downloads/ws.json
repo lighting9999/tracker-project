@@ -53,7 +53,7 @@
     "Url": "wss://tracker.novage.com.ua/announce",
     "Status": "ALIVE",
     "Protocol": "ws",
-    "PingMs": 449,
+    "PingMs": 554,
     "SupportsIPv4": true
   },
   {
@@ -70,7 +70,7 @@
     "Url": "wss://tracker.webtorrent.dev/announce",
     "Status": "ALIVE",
     "Protocol": "ws",
-    "PingMs": 808,
+    "PingMs": 949,
     "SupportsIPv4": true
   }
 ]
