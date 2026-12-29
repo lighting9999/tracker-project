@@ -1508,6 +1508,7 @@ http://tracker-zhuqiy.dgj055.icu/announce
 http://tracker.004430.xyz:1337/announce
 http://tracker.1048576.cn:17272/announce
 http://tracker.23794.top:6969/announce
+http://tracker.2550505.my/announce
 http://tracker.acgnx.se/announce
 http://tracker.aibt.xyz:900/announce
 http://tracker.alaskantf.com:6969/announce

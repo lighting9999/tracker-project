@@ -12,3 +12,4 @@ wss://tracker.novage.com.ua/announce
 wss://tracker.openwebtorrent.com/announce
 wss://tracker.sloppyta.co/announce
 wss://tracker.webtorrent.dev/announce
+wss://webtorrent.opentrackr.com/announce
