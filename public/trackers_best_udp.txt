@@ -2,7 +2,6 @@ udp://100.53.183.248:810/announce
 udp://103.27.158.117:1914/announce
 udp://109.201.134.183:80/announce
 udp://118.196.100.63:6969/announce
-udp://120.78.150.131:6969/announce
 udp://123.245.62.58:6969/announce
 udp://135.125.198.235:1984/announce
 udp://135.125.236.64:6969/announce
@@ -21,6 +20,7 @@ udp://184.174.97.26:6969/announce
 udp://185.121.168.96:1337/announce
 udp://185.216.179.62:25/announce
 udp://185.87.45.163:6969/announce
+udp://190.22.55.99:1337/announce
 udp://192.99.100.68:6969/announce
 udp://193.218.118.90:1337/announce
 udp://193.34.92.5:80/announce
@@ -46,7 +46,6 @@ udp://45.137.199.107:6969/announce
 udp://45.138.16.128:2710/announce
 udp://46.188.15.49:6969/announce
 udp://47.76.201.250:6969/announce
-udp://5.255.124.190:6969/announce
 udp://51.15.41.46:6969/announce
 udp://51.222.82.36:6969/announce
 udp://51.81.222.188:6969/announce
@@ -79,7 +78,6 @@ udp://coeus.torrentonline.cc:42069/announce
 udp://craiovatracker.com:80/announce
 udp://dht.bt251.com:6969/announce
 udp://discover.curiousfacts.blog:6969/announce
-udp://edgev.duckdns.org:6969/announce
 udp://evan.im:6969/announce
 udp://explodie.org:6969/announce
 udp://hidden.torrentonline.cc:42069/announce
@@ -105,11 +103,12 @@ udp://opentrackr.org:1337/announce
 udp://peerfect.org:6969/announce
 udp://pow7.com/announce
 udp://pubt.in:2710/announce
+udp://qg.lorzl.gq:2710/announce
 udp://retracker01-msk-virt.corbina.net/announce
 udp://retracker01-msk-virt.corbina.net:80/announce
 udp://rutorrent.frontline-mod.com:6969/announce
-udp://sandrotracker.biz:1337/announce
 udp://santost12.xyz:6969/announce
+udp://secure.pow7.com:6969/announce
 udp://seedpeer.net:6969/announce
 udp://stairs.lat:6969/announce
 udp://su-data.com:6969/announce
@@ -117,6 +116,7 @@ udp://t.overflow.biz:6969/announce
 udp://t.zerg.pw:1337/announce
 udp://t.zerg.pw:6969/announce
 udp://t1.itrus.su:1212/announce
+udp://t1.pow7.com:6969/announce
 udp://t1.torrentstream.org:2710/announce
 udp://t2.itrus.su:1212/announce
 udp://t2.pow7.com:6969/announce
@@ -128,6 +128,7 @@ udp://tr3.ysagin.top:2715/announce
 udp://tr4ck3r.duckdns.org:6969/announce
 udp://tracker-udp.gbitt.info:80/announce
 udp://tracker.23794.top:6969/announce
+udp://tracker.2550505.my:6969/announce
 udp://tracker.auctor.tv:6969/announce
 udp://tracker.bluefrog.pw:2710/announce
 udp://tracker.bunk.im:6969/announce
@@ -138,6 +139,8 @@ udp://tracker.ducks.party:1984/announce
 udp://tracker.edkj.club:6969/announce
 udp://tracker.evergarden.uk:1914/announce
 udp://tracker.fastpeer.top:6969/announce
+udp://tracker.filemail.com:6969/announce
+udp://tracker.fnix.net:6969/announce
 udp://tracker.gmi.gd:6969/announce
 udp://tracker.ilibr.org:6969/announce
 udp://tracker.ilibr.org:80/announce
@@ -154,6 +157,7 @@ udp://tracker.opentrackr.com:6969/announce
 udp://tracker.opentrackr.org:1337/announce
 udp://tracker.peerfect.org:6969/announce
 udp://tracker.qu.ax:6969/announce
+udp://tracker.sbsub.com:2710/announce
 udp://tracker.segso.net:6969/announce
 udp://tracker.sigterm.xyz:6969/announce
 udp://tracker.skynetcloud.site:6969/announce

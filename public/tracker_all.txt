@@ -449,6 +449,7 @@ http://190.22.34.84:1337/announce
 http://190.22.49.98:1337/announce
 http://190.22.53.145:1337/announce
 http://190.22.55.78:1337/announce
+http://190.22.55.99:1337/announce
 http://190.22.56.137:1337/announce
 http://190.22.59.205:1337/announce
 http://190.22.63.167:1337/announce
@@ -2808,6 +2809,7 @@ udp://190.22.34.84:1337/announce
 udp://190.22.49.98:1337/announce
 udp://190.22.53.145:1337/announce
 udp://190.22.55.78:1337/announce
+udp://190.22.55.99:1337/announce
 udp://190.22.56.137:1337/announce
 udp://190.22.59.205:1337/announce
 udp://190.22.63.167:1337/announce
@@ -3962,6 +3964,7 @@ udp://tracker.1048576.cn:17272/announce
 udp://tracker.1337x.org:80/announce
 udp://tracker.1h.is:1337/announce
 udp://tracker.23794.top:6969/announce
+udp://tracker.2550505.my:6969/announce
 udp://tracker.4.babico.name.tr:3131/announce
 udp://tracker.6.babico.name.tr:6969/announce
 udp://tracker.acg.gg:2710/announce
