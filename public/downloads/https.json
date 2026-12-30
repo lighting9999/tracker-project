@@ -33,7 +33,7 @@
     "Url": "https://1.tracker.eu.org/announce",
     "Status": "ALIVE",
     "Protocol": "https",
-    "PingMs": 50,
+    "PingMs": 125,
     "SupportsIPv4": true
   },
   {
@@ -85,7 +85,7 @@
     "Url": "https://1337.abcvg.info/announce",
     "Status": "ALIVE",
     "Protocol": "https",
-    "PingMs": 279,
+    "PingMs": 304,
     "SupportsIPv4": true
   },
   {
@@ -142,7 +142,7 @@
     "Url": "https://2.tracker.eu.org/announce",
     "Status": "ALIVE",
     "Protocol": "https",
-    "PingMs": 52,
+    "PingMs": 91,
     "SupportsIPv4": true
   },
   {
@@ -169,7 +169,7 @@
     "Url": "https://3.tracker.eu.org/announce",
     "Status": "ALIVE",
     "Protocol": "https",
-    "PingMs": 45,
+    "PingMs": 70,
     "SupportsIPv4": true
   },
   {
@@ -191,7 +191,7 @@
     "Url": "https://4.tracker.eu.org/announce",
     "Status": "ALIVE",
     "Protocol": "https",
-    "PingMs": 62,
+    "PingMs": 93,
     "SupportsIPv4": true
   },
   {
@@ -213,7 +213,7 @@
     "Url": "https://5.tracker.eu.org/announce",
     "Status": "ALIVE",
     "Protocol": "https",
-    "PingMs": 47,
+    "PingMs": 96,
     "SupportsIPv4": true
   },
   {
@@ -470,7 +470,7 @@
     "Url": "https://colibri.parrot.run/announce",
     "Status": "ALIVE",
     "Protocol": "https",
-    "PingMs": 361,
+    "PingMs": 304,
     "SupportsIPv4": true
   },
   {
@@ -1177,7 +1177,7 @@
     "Url": "https://tracker.7471.top/announce",
     "Status": "ALIVE",
     "Protocol": "https",
-    "PingMs": 236,
+    "PingMs": 191,
     "SupportsIPv4": true
   },
   {
@@ -1391,6 +1391,13 @@
     "Protocol": "https"
   },
   {
+    "Url": "https://tracker.enitin.xyz/announce",
+    "Status": "ALIVE",
+    "Protocol": "https",
+    "PingMs": 523,
+    "SupportsIPv4": true
+  },
+  {
     "Url": "https://tracker.ex.ua/announce",
     "Status": "DEAD",
     "Protocol": "https"
@@ -1434,7 +1441,7 @@
     "Url": "https://tracker.foreverpirates.co/announce",
     "Status": "ALIVE",
     "Protocol": "https",
-    "PingMs": 253,
+    "PingMs": 210,
     "SupportsIPv4": true
   },
   {
@@ -1876,7 +1883,7 @@
     "Url": "https://tracker.qingwapt.org/announce",
     "Status": "ALIVE",
     "Protocol": "https",
-    "PingMs": 267,
+    "PingMs": 204,
     "SupportsIPv4": true
   },
   {
@@ -2008,7 +2015,7 @@
     "Url": "https://tracker.vectahosting.eu/announce",
     "Status": "ALIVE",
     "Protocol": "https",
-    "PingMs": 1597,
+    "PingMs": 1479,
     "SupportsIPv4": true
   },
   {
@@ -2020,7 +2027,7 @@
     "Url": "https://tracker.vectahosting.eu:8443/announce",
     "Status": "ALIVE",
     "Protocol": "https",
-    "PingMs": 1602,
+    "PingMs": 1478,
     "SupportsIPv4": true
   },
   {
@@ -2197,7 +2204,7 @@
     "Url": "https://wolf.parrot.run/announce",
     "Status": "ALIVE",
     "Protocol": "https",
-    "PingMs": 379,
+    "PingMs": 309,
     "SupportsIPv4": true
   },
   {

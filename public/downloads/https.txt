@@ -273,6 +273,7 @@ https://tracker.dutchtracking.com:80/announce
 https://tracker.dutchtracking.nl/announce
 https://tracker.dutchtracking.nl:80/announce
 https://tracker.edoardocolombo.eu:6969/announce
+https://tracker.enitin.xyz/announce
 https://tracker.ex.ua/announce
 https://tracker.ex.ua:80/announce
 https://tracker.expli.top/announce

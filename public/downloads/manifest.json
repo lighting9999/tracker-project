@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-30T04:45:06.089Z",
-  "total": 4423,
+  "generatedAt": "2026-12-30T21:54:11.120Z",
+  "total": 4424,
   "protocols": [
     {
       "name": "http",
@@ -8,7 +8,7 @@
     },
     {
       "name": "https",
-      "count": 447
+      "count": 448
     },
     {
       "name": "i2p",

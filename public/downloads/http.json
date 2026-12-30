@@ -783,7 +783,7 @@
     "Url": "http://1337.abcvg.info/announce",
     "Status": "ALIVE",
     "Protocol": "http",
-    "PingMs": 279,
+    "PingMs": 330,
     "SupportsIPv4": true
   },
   {
@@ -795,14 +795,14 @@
     "Url": "http://135.125.198.235/announce",
     "Status": "ALIVE",
     "Protocol": "http",
-    "PingMs": 340,
+    "PingMs": 248,
     "SupportsIPv4": true
   },
   {
     "Url": "http://135.125.198.235:2710/announce",
     "Status": "ALIVE",
     "Protocol": "http",
-    "PingMs": 340,
+    "PingMs": 237,
     "SupportsIPv4": true
   },
   {
@@ -1744,7 +1744,7 @@
     "Url": "http://185.126.65.92:6969/announce",
     "Status": "ALIVE",
     "Protocol": "http",
-    "PingMs": 291,
+    "PingMs": 244,
     "SupportsIPv4": true
   },
   {
@@ -3159,13 +3159,17 @@
   },
   {
     "Url": "http://34.66.57.33/announce",
-    "Status": "DEAD",
-    "Protocol": "http"
+    "Status": "ALIVE",
+    "Protocol": "http",
+    "PingMs": 45,
+    "SupportsIPv4": true
   },
   {
     "Url": "http://34.66.57.33:11450/announce",
-    "Status": "DEAD",
-    "Protocol": "http"
+    "Status": "ALIVE",
+    "Protocol": "http",
+    "PingMs": 2119,
+    "SupportsIPv4": true
   },
   {
     "Url": "http://34.66.57.33:1337/announce",
@@ -5174,8 +5178,10 @@
   },
   {
     "Url": "http://bt.poletracker.org:2710/announce",
-    "Status": "DEAD",
-    "Protocol": "http"
+    "Status": "ALIVE",
+    "Protocol": "http",
+    "PingMs": 45,
+    "SupportsIPv4": true
   },
   {
     "Url": "http://bt.publicvm.com:8080/announce",
@@ -5784,8 +5790,10 @@
   },
   {
     "Url": "http://h4.trakx.nibba.trade/announce",
-    "Status": "DEAD",
-    "Protocol": "http"
+    "Status": "ALIVE",
+    "Protocol": "http",
+    "PingMs": 47,
+    "SupportsIPv4": true
   },
   {
     "Url": "http://hdreactor.org:2710/announce",
@@ -6366,7 +6374,7 @@
     "Url": "http://nyaa.tracker.wf:7777/announce",
     "Status": "ALIVE",
     "Protocol": "http",
-    "PingMs": 326,
+    "PingMs": 239,
     "SupportsIPv4": true
   },
   {
@@ -6381,8 +6389,10 @@
   },
   {
     "Url": "http://omg.wtftrackr.pw:1337/announce",
-    "Status": "DEAD",
-    "Protocol": "http"
+    "Status": "ALIVE",
+    "Protocol": "http",
+    "PingMs": 1061,
+    "SupportsIPv4": true
   },
   {
     "Url": "http://open-tracker.info:6969/announce",
@@ -6481,8 +6491,10 @@
   },
   {
     "Url": "http://open.trackerlist.xyz/announce",
-    "Status": "DEAD",
-    "Protocol": "http"
+    "Status": "ALIVE",
+    "Protocol": "http",
+    "PingMs": 39,
+    "SupportsIPv4": true
   },
   {
     "Url": "http://open.va.wiki:900/announce",
@@ -6971,8 +6983,10 @@
   },
   {
     "Url": "http://share.hkg-fansub.info/announce",
-    "Status": "DEAD",
-    "Protocol": "http"
+    "Status": "ALIVE",
+    "Protocol": "http",
+    "PingMs": 48,
+    "SupportsIPv4": true
   },
   {
     "Url": "http://share.hkg-fansub.info/announce.php",
@@ -6986,8 +7000,10 @@
   },
   {
     "Url": "http://shubt.net:2710/announce",
-    "Status": "DEAD",
-    "Protocol": "http"
+    "Status": "ALIVE",
+    "Protocol": "http",
+    "PingMs": 46,
+    "SupportsIPv4": true
   },
   {
     "Url": "http://siambit.com/announce",
@@ -7073,7 +7089,7 @@
     "Url": "http://sukebei.tracker.wf:8888/announce",
     "Status": "ALIVE",
     "Protocol": "http",
-    "PingMs": 329,
+    "PingMs": 227,
     "SupportsIPv4": true
   },
   {
@@ -7668,8 +7684,10 @@
   },
   {
     "Url": "http://tracker.bittor.pw:1337/announce",
-    "Status": "DEAD",
-    "Protocol": "http"
+    "Status": "ALIVE",
+    "Protocol": "http",
+    "PingMs": 60,
+    "SupportsIPv4": true
   },
   {
     "Url": "http://tracker.bittorrent.am/announce",
@@ -7793,8 +7811,10 @@
   },
   {
     "Url": "http://tracker.corpscorp.online/announce",
-    "Status": "DEAD",
-    "Protocol": "http"
+    "Status": "ALIVE",
+    "Protocol": "http",
+    "PingMs": 58,
+    "SupportsIPv4": true
   },
   {
     "Url": "http://tracker.cpleft.com:2710/announce",
@@ -7888,8 +7908,10 @@
   },
   {
     "Url": "http://tracker.dmcomic.org:2710/announce",
-    "Status": "DEAD",
-    "Protocol": "http"
+    "Status": "ALIVE",
+    "Protocol": "http",
+    "PingMs": 50,
+    "SupportsIPv4": true
   },
   {
     "Url": "http://tracker.dmhy.org00/announce",
@@ -7898,8 +7920,10 @@
   },
   {
     "Url": "http://tracker.dump.cl:6969/announce",
-    "Status": "DEAD",
-    "Protocol": "http"
+    "Status": "ALIVE",
+    "Protocol": "http",
+    "PingMs": 62,
+    "SupportsIPv4": true
   },
   {
     "Url": "http://tracker.dutchtracking.com/announce",
@@ -7938,8 +7962,10 @@
   },
   {
     "Url": "http://tracker.enitin.xyz/announce",
-    "Status": "DEAD",
-    "Protocol": "http"
+    "Status": "ALIVE",
+    "Protocol": "http",
+    "PingMs": 706,
+    "SupportsIPv4": true
   },
   {
     "Url": "http://tracker.etree.org:6969/announce",
@@ -8380,7 +8406,7 @@
     "Url": "http://tracker.mywaifu.best:6969/announce",
     "Status": "ALIVE",
     "Protocol": "http",
-    "PingMs": 292,
+    "PingMs": 226,
     "SupportsIPv4": true
   },
   {
@@ -8547,7 +8573,7 @@
     "Url": "http://tracker.privateseedbox.xyz:2710/announce",
     "Status": "ALIVE",
     "Protocol": "http",
-    "PingMs": 340,
+    "PingMs": 248,
     "SupportsIPv4": true
   },
   {
@@ -8617,8 +8643,10 @@
   },
   {
     "Url": "http://tracker.sbsub.com:2710/announce",
-    "Status": "DEAD",
-    "Protocol": "http"
+    "Status": "ALIVE",
+    "Protocol": "http",
+    "PingMs": 57,
+    "SupportsIPv4": true
   },
   {
     "Url": "http://tracker.servequake.com:9999/announce",
@@ -8897,8 +8925,10 @@
   },
   {
     "Url": "http://tracker.vanitycore.co:6969/announce",
-    "Status": "DEAD",
-    "Protocol": "http"
+    "Status": "ALIVE",
+    "Protocol": "http",
+    "PingMs": 44,
+    "SupportsIPv4": true
   },
   {
     "Url": "http://tracker.veryamt.com/announce",
@@ -9507,8 +9537,10 @@
   },
   {
     "Url": "http://www.chouchou.club:8080/announce",
-    "Status": "DEAD",
-    "Protocol": "http"
+    "Status": "ALIVE",
+    "Protocol": "http",
+    "PingMs": 47,
+    "SupportsIPv4": true
   },
   {
     "Url": "http://www.darkgamex.ch:6969/announce",
